@@ -49,7 +49,6 @@ export default function PostContentStyles() {
       .dark .postContent :not(pre) > code:not(.plextype-shiki-block code) {
         background-color: #183b39 !important;
         color: #7ee0d1 !important;
-        box-shadow: inset 0 0 0 1px rgb(126 224 209 / 12%);
       }
 
       .postContent :not(pre) > code::before,
