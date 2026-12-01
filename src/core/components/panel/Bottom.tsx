@@ -7,7 +7,8 @@ import type { Variants } from "framer-motion";
 import { X } from "lucide-react";
 import BottomPortal from "@/core/components/panel/BottomPortal";
 
-const Bottom = ({ children, closeHref, onClose }: { children: React.ReactNode; closeHref?: string; onClose?: () => void }) => {
+// dragToClose: 패널을 아래로 끌어 닫는 동작. 패널 안에서 내용을 끌어 옮기는 화면(대시보드 배치 편집 등)은 두 동작이 겹치지 않게 false로 끈다.
+const Bottom = ({ children, closeHref, onClose, dragToClose = true }: { children: React.ReactNode; closeHref?: string; onClose?: () => void; dragToClose?: boolean }) => {
   const router = useRouter();
   const [panelState, setPanelState] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -116,7 +117,7 @@ const Bottom = ({ children, closeHref, onClose }: { children: React.ReactNode; c
               animate={panelState === true ? "openPanel" : "closePanel"}
               variants={variants}
               exit={exit}
-              drag="y"
+              drag={dragToClose ? "y" : false}
               dragDirectionLock
               dragElastic={0.08}
               dragConstraints={{ top: 0, bottom: 0 }}
