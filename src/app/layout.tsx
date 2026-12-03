@@ -64,6 +64,29 @@ const themeInitScript = `
 })();
 `;
 
+// 운영체제 테마에 맞는 파비콘 링크를 head 끝에 하나 덧붙이고, 테마가 바뀌면 그 링크의 주소를 바꾼다.
+// - 정적 아이콘 링크는 media 속성으로 테마를 나누지만, 그 속성이나 SVG 안의 prefers-color-scheme을 무시하는
+//   브라우저(Safari)는 어두운 탭에서도 밝은 테마용을 고른다. 마지막에 선언한 링크를 직접 맞춰 이를 덮는다.
+// - React가 그린 아이콘 링크의 href는 바꾸지 않는다. 바꾸면 React가 원래 링크를 다시 끼워 넣어 중복된다.
+// - 브라우저가 아이콘을 고르기 전에 끝나도록 정적 아이콘 링크 바로 뒤에 인라인으로 둔다.
+const faviconThemeScript = `
+(function () {
+  try {
+    var query = window.matchMedia("(prefers-color-scheme: dark)");
+    var link = document.createElement("link");
+    link.setAttribute("rel", "icon");
+    link.setAttribute("type", "image/svg+xml");
+    var apply = function () {
+      link.setAttribute("href", query.matches ? "/favicon-dark.svg" : "/favicon.svg");
+    };
+    apply();
+    document.head.appendChild(link);
+    if (query.addEventListener) query.addEventListener("change", apply);
+    else if (query.addListener) query.addListener(apply);
+  } catch (error) {}
+})();
+`;
+
 const resolveThemePreference = (value?: string): "light" | "dark" => {
   if (value === "light" || value === "dark") return value;
   return "light";
@@ -85,14 +108,14 @@ export default async function RootLayout({ children }) {
       className={`${themePreference === "dark" ? "dark " : ""}break-keep selection:bg-black selection:text-white dark:selection:bg-primary-400 dark:selection:text-white`}>
       <head>
         {/* 파비콘은 바탕이 투명하므로 탭 바의 밝기에 맞는 색을 고르게 한다.
-            ico에 sizes="any"를 주면 Chrome이 SVG보다 ico를 고르므로 실제 크기를 적는다. */}
-        <link rel="icon" href="/favicon.ico" sizes="32x32" />
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+            모든 아이콘 링크에 media를 달아 테마별로 나누고, faviconThemeScript가 현재 테마용 링크를 마지막에 덧붙인다. */}
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" media="(prefers-color-scheme: light)" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" media="(prefers-color-scheme: light)" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" media="(prefers-color-scheme: light)" />
+        <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark-32x32.png" media="(prefers-color-scheme: dark)" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-dark-16x16.png" media="(prefers-color-scheme: dark)" />
-        <link rel="shortcut icon" href="/favicon.ico" />
+        <script dangerouslySetInnerHTML={{ __html: faviconThemeScript }} />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="mobile-web-app-capable" content="yes" />
