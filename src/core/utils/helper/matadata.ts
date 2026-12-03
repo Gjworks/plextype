@@ -76,9 +76,9 @@ export async function getSeoMetadata({
       description: metaDescription,
       images: [imageUrl],
     },
-    icons: {
-      icon: settings.data?.faviconPath || "/favicon.ico",
-    },
+    // 관리자가 올린 파비콘이 없으면 아이콘을 싣지 않는다. 기본 파비콘은 루트 레이아웃(src/app/layout.tsx)이
+    // 테마별로 나눠 선언하며, 여기서 /favicon.ico를 덧붙이면 브라우저가 테마와 무관한 그 파일을 고를 수 있다.
+    icons: settings.data?.faviconPath ? { icon: settings.data.faviconPath } : undefined,
   };
 }
 
