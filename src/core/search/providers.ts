@@ -51,6 +51,13 @@ const createExcerpt = (value?: string | null, length = 120) => {
   return `${plainText.slice(0, length).trim()}...`;
 };
 
+/**
+ * 검색 결과에 실을 썸네일 주소를 고른다.
+ * data: URL은 이미지 본문이 통째로 응답에 실려 검색 응답이 커지므로 제외한다.
+ */
+const toSearchThumbnail = (value?: string | null) =>
+  value && !value.startsWith("data:") ? value : null;
+
 const toIsoString = (value?: Date | null) => value ? value.toISOString() : undefined;
 
 const coreSearchProviders: SearchProvider[] = [
@@ -82,6 +89,9 @@ const coreSearchProviders: SearchProvider[] = [
           content: true,
           authorName: true,
           createdAt: true,
+          thumbnail: true,
+          readCount: true,
+          commentCount: true,
           module: { select: { mid: true, moduleName: true } },
           user: { select: { nickName: true } },
         },
@@ -97,6 +107,11 @@ const coreSearchProviders: SearchProvider[] = [
         module: item.module?.moduleName || item.module?.mid,
         authorName: item.user?.nickName || item.authorName || undefined,
         createdAt: toIsoString(item.createdAt),
+        meta: {
+          thumbnail: toSearchThumbnail(item.thumbnail),
+          readCount: item.readCount ?? 0,
+          commentCount: item.commentCount ?? 0,
+        },
       }));
     },
   },
@@ -129,6 +144,7 @@ const coreSearchProviders: SearchProvider[] = [
               slug: true,
               moduleId: true, userId: true, published: true, isSecrets: true, authorPassword: true,
               title: true,
+              thumbnail: true,
               module: { select: { mid: true, moduleName: true } },
             },
           },
@@ -145,6 +161,7 @@ const coreSearchProviders: SearchProvider[] = [
         module: item.document.module?.moduleName || item.document.module?.mid,
         authorName: item.user?.nickName || item.authorName || undefined,
         createdAt: toIsoString(item.createdAt),
+        meta: { thumbnail: toSearchThumbnail(item.document.thumbnail) },
       }));
     },
   },
@@ -188,7 +205,12 @@ const coreSearchProviders: SearchProvider[] = [
         href: item.path,
         authorName: item.uploadedBy?.nickName || undefined,
         createdAt: toIsoString(item.createdAt),
-        meta: { size: item.size, mimeType: item.mimeType },
+        meta: {
+          size: item.size,
+          mimeType: item.mimeType,
+          // 이미지 첨부는 파일 자체를 썸네일로 쓴다. 읽기 권한은 위에서 이미 걸렀다.
+          thumbnail: item.mimeType?.startsWith("image/") ? item.path : null,
+        },
       }));
     },
   },
