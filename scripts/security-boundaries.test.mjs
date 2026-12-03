@@ -15,6 +15,7 @@ function load(file, mocks = {}) {
   new Function('require', 'exports', compiled)(name => {
     if (name === 'server-only') return {};
     if (name in mocks) return mocks[name];
+    if (name === '@/core/seo/requestPathname') return load('src/core/seo/requestPathname.ts');
     if (name.startsWith('node:') || ['crypto', 'dayjs', 'nanoid'].includes(name)) return require(name);
     throw new Error(`Unexpected dependency: ${name}`);
   }, exports);

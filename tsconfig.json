@@ -58,6 +58,10 @@
         "./src/extensions/searchProviders.ts",
         "./src/core/search/defaultExtensionProviders.ts"
       ],
+      "@extensions/seo": [
+        "./src/extensions/seo.ts",
+        "./src/core/seo/defaultSiteSeo.ts"
+      ],
       "@extensions/proxy": [
         "./src/extensions/proxy.ts",
         "./src/core/proxy/defaultProxyExtension.ts"

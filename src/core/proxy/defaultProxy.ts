@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { verify } from "@/core/utils/auth/jwtAuth";
 import redisClient from "@/core/utils/redis/redis";
+import { REQUEST_PATHNAME_HEADER } from "@/core/seo/requestPathname";
 
 export type ProxySession = { id: string; isAdmin: boolean };
 
@@ -77,7 +78,10 @@ export const createProxy = (extension?: ProxyExtension | null) => async function
     if (response) return response;
   }
 
-  return NextResponse.next();
+  // 클라이언트가 같은 이름의 헤더를 보내도 여기서 덮어쓰므로, 서버 컴포넌트는 이 값을 실제 요청 경로로 믿어도 된다.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(REQUEST_PATHNAME_HEADER, pathname);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 };
 
 export const proxy = createProxy();

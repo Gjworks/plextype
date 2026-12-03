@@ -2,7 +2,8 @@
 import React, { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Post } from "@/modules/posts"; // 🌟 스마트 블록
-import { getPostReadMetadata } from "@/modules/posts/actions/seo.action";
+import { getPostJsonLdAction, getPostReadMetadata } from "@/modules/posts/actions/seo.action";
+import JsonLd from "@/core/components/seo/JsonLd";
 import ReadLoading, { CommentsLoading } from "@/modules/posts/tpl/default/readLoading";
 
 interface PageProps {
@@ -23,8 +24,11 @@ const Page = async ({ params, searchParams }: PageProps) => {
   // 1. 작성/예외 페이지 처리
   if (slug === "create" || slug === "undefined") redirect(`/posts/${mid}/create`);
 
+  const jsonLd = await getPostJsonLdAction(slug, mid);
+
   return (
     <div className="w-full max-w-screen-xl mx-auto">
+      {jsonLd && <JsonLd data={jsonLd} />}
       <div className="min-h-[70svh] w-full">
         <Suspense key={`${mid}/${docId}`} fallback={<ReadLoading />}>
           <Post.Read

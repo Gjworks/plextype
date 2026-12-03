@@ -11,7 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return entries.map((entry) => ({
     url: `${baseUrl}${entry.url.startsWith("/") ? entry.url : `/${entry.url}`}`,
-    lastModified: entry.updatedAt || new Date(),
+    // 수정 시각을 모르는 항목은 비운다. 요청 시각을 넣으면 매번 바뀐 것처럼 보여 검색엔진이 이 값을 믿지 않게 된다.
+    lastModified: entry.updatedAt || undefined,
     changeFrequency: entry.url.startsWith("/posts/") ? "weekly" : "monthly",
     priority: entry.url === "/" ? 1 : entry.url.startsWith("/posts/") ? 0.7 : 0.8,
   }));

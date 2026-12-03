@@ -7,14 +7,15 @@ export const dynamic = 'force-dynamic';
 import { ToastContainer } from "@/core/components/toast/toast";
 import { ConfirmDialogHost } from "@/core/components/confirm/ConfirmDialog";
 import RealtimeNotificationListener from "@/core/components/toast/RealtimeNotificationListener";
-import { getSeoMetadata } from "@/core/utils/helper/matadata";
+import { getRouteSeoMetadata } from "@/core/utils/helper/matadata";
+import SiteJsonLd from "@/core/components/seo/SiteJsonLd";
 import UserPreferenceBootstrap from "@/core/providers/UserPreferenceBootstrap";
 import PwaWebPushBootstrap from "@/core/providers/PwaWebPushBootstrap";
 import { cookies } from "next/headers";
 import { getNotificationSettingsRuntimeAction } from "@/modules/notification/actions/settings.action";
 
 export async function generateMetadata() {
-  return getSeoMetadata({});
+  return getRouteSeoMetadata();
 }
 
 const APP_THEME_COLORS = {
@@ -96,6 +97,7 @@ export default async function RootLayout({ children }) {
         <meta name="theme-color" content={themePreference === "dark" ? APP_THEME_COLORS.dark : APP_THEME_COLORS.light} />
         <meta name="msapplication-TileColor" content={themePreference === "dark" ? APP_THEME_COLORS.dark : APP_THEME_COLORS.light} />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <SiteJsonLd />
       </head>
       <body>
         <ReactQueryProvider>

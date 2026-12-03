@@ -25,6 +25,7 @@ import {
   upsertSettingsQuery,
 } from "@/core/utils/settings/settings.query";
 import redisClient from "@utils/redis/redis";
+import { getSiteDynamicSitemapEntries, getSitePageSitemapPaths, isNoindexPath } from "@/core/seo/routeSeo";
 import { v4 as uuidv4 } from "uuid";
 import {
   assertDecodableImage,
@@ -966,19 +967,28 @@ export const getPublicSitemapEntriesAction = async () => {
       };
     }
 
-    const [pageEntries, postEntries] = await Promise.all([
+    const [pageEntries, extensionEntries, postEntries] = await Promise.all([
       seoSettings.includePagesInSitemap
         ? getPublicPageSitemapEntriesQuery()
+        : Promise.resolve([]),
+      seoSettings.includePagesInSitemap
+        ? getSiteDynamicSitemapEntries()
         : Promise.resolve([]),
       seoSettings.includePostsInSitemap
         ? getPublicPostSitemapEntriesQuery()
         : Promise.resolve([]),
     ]);
 
-    const entries = [...pageEntries, ...postEntries];
+    // 홈과 프로젝트가 등록한 고정 페이지(@extensions/seo)는 메뉴에 걸려 있지 않아도 넣는다.
+    // 수정 시각을 알 수 없으므로 비워 두고, 같은 주소가 메뉴에도 있으면 수정 시각이 있는 메뉴 쪽 항목이 남는다.
+    const registeredEntries = seoSettings.includePagesInSitemap
+      ? ["/", ...getSitePageSitemapPaths()].map((url) => ({ url, updatedAt: null }))
+      : [];
+    const entries = [...registeredEntries, ...pageEntries, ...extensionEntries, ...postEntries];
+    // 메뉴에는 로그인 화면처럼 색인하지 않는 주소도 걸리므로 걸러 낸다.
     const uniqueEntries = Array.from(
       new Map(entries.map((entry) => [entry.url, entry])).values(),
-    );
+    ).filter((entry) => !isNoindexPath(entry.url.split(/[?#]/)[0]));
 
     return {
       success: true,
