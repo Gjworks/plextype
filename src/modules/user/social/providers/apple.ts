@@ -75,9 +75,9 @@ const apple: ProviderDefinition = {
 
     const claims = readIdToken(idToken);
     if (!text(claims?.sub)) throw new Error("apple 회원 정보 조회 실패");
-    // email_verified는 문자열 "true"로 올 때도 있다. 이름은 id_token에 없어 닉네임은 기본값으로 만든다.
+    // email_verified는 문자열 "true"로 올 때도 있다. 이름은 id_token에 없어 닉네임은 기본값으로 만든다. 애플은 사진을 주지 않는다.
     const verified = claims.email_verified === true || claims.email_verified === "true";
-    return { id: claims.sub, email: verified ? text(claims.email) : null, name: null };
+    return { id: claims.sub, email: verified ? text(claims.email) : null, name: null, picture: null };
   },
 };
 

@@ -21,6 +21,8 @@ export default oauth2Provider({
   loadProfile: async (accessToken, fetcher) => {
     const body = await getJson("https://openidconnect.googleapis.com/v1/userinfo", accessToken, fetcher);
     if (!text(body?.sub)) return null;
-    return { id: body.sub, email: body.email_verified ? text(body.email) : null, name: text(body.name) };
+    // 사진 주소는 96px(=s96-c)로 온다. 주소 끝의 크기만 바꾸면 같은 사진을 더 크게 받는다.
+    const picture = text(body.picture)?.replace(/=s\d+-c$/, "=s512-c") ?? null;
+    return { id: body.sub, email: body.email_verified ? text(body.email) : null, name: text(body.name), picture };
   },
 });

@@ -19,9 +19,10 @@ export default oauth2Provider({
   tokenEndpoint: "https://graph.facebook.com/oauth/access_token",
   scope: "email public_profile",
   loadProfile: async (accessToken, fetcher) => {
-    const body = await getJson("https://graph.facebook.com/me?fields=id,name,email", accessToken, fetcher);
+    const body = await getJson("https://graph.facebook.com/me?fields=id,name,email,picture.width(512).height(512)", accessToken, fetcher);
     if (!text(body?.id)) return null;
     // 페이스북은 확인된 이메일만 돌려준다.
-    return { id: body.id, email: text(body.email), name: text(body.name) };
+    const picture = body.picture?.data;
+    return { id: body.id, email: text(body.email), name: text(body.name), picture: picture?.is_silhouette ? null : text(picture?.url) };
   },
 });

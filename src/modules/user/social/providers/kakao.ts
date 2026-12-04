@@ -12,7 +12,7 @@ export default oauth2Provider({
     steps: [
       "애플리케이션을 추가하고 앱 키에서 REST API 키를 복사합니다.",
       "카카오 로그인을 켜고 Redirect URI에 아래 주소를 등록합니다.",
-      "동의항목에서 닉네임과 카카오계정(이메일)을 켭니다. 이메일이 없으면 가입할 수 없습니다.",
+      "동의항목에서 닉네임과 카카오계정(이메일)을 켭니다. 이메일이 없으면 가입할 수 없습니다. 프로필 사진을 켜면 가입할 때 회원의 프로필 이미지로 들어갑니다.",
       "보안에서 Client Secret을 켰다면 그 값도 넣습니다. 켜지 않았다면 비워 둡니다.",
     ],
   },
@@ -20,13 +20,15 @@ export default oauth2Provider({
   tokenEndpoint: "https://kauth.kakao.com/oauth/token",
   // 카카오는 콘솔에서 켜지 않은 동의 항목을 scope로 요청하면 오류를 내므로 보내지 않는다.
   loadProfile: async (accessToken, fetcher) => {
-    const body = await getJson("https://kapi.kakao.com/v2/user/me", accessToken, fetcher);
+    // secure_resource가 없으면 사진 주소가 http로 온다.
+    const body = await getJson("https://kapi.kakao.com/v2/user/me?secure_resource=true", accessToken, fetcher);
     if (body?.id === undefined || body?.id === null) return null;
     const account = body.kakao_account ?? {};
     return {
       id: String(body.id),
       email: account.is_email_valid && account.is_email_verified ? text(account.email) : null,
       name: text(account.profile?.nickname),
+      picture: account.profile?.is_default_image ? null : text(account.profile?.profile_image_url),
     };
   },
 });

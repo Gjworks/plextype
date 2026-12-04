@@ -85,7 +85,7 @@ test('the code is exchanged with the secret when there is one, and the token is 
       : json({ id: 42, kakao_account: { email: 'a@b.test', is_email_valid: true, is_email_verified: true, profile: { nickname: '홍길동' } } });
   };
   const kakao = find('kakao');
-  assert.deepEqual(await kakao.fetchProfile({ clientId: 'k', clientSecret: 'sec' }, input, fetcher), { id: '42', email: 'a@b.test', name: '홍길동' });
+  assert.deepEqual(await kakao.fetchProfile({ clientId: 'k', clientSecret: 'sec' }, input, fetcher), { id: '42', email: 'a@b.test', name: '홍길동', picture: null });
   assert.equal(calls[0].url, 'https://kauth.kakao.com/oauth/token');
   assert.deepEqual(Object.fromEntries(calls[0].init.body), {
     grant_type: 'authorization_code', client_id: 'k', redirect_uri: input.redirectUri, code: 'code-1', state: 'state-1', client_secret: 'sec',
@@ -100,20 +100,38 @@ test('the code is exchanged with the secret when there is one, and the token is 
 test('only an email the provider confirmed is kept', async () => {
   assert.equal((await profileOf('kakao', { 'user/me': { id: 1, kakao_account: { email: 'a@b.test', is_email_valid: true, is_email_verified: false } } })).email, null);
   assert.equal((await profileOf('kakao', { 'user/me': { id: 1 } })).email, null);
-  assert.deepEqual(await profileOf('google', { userinfo: { sub: 'g-1', email: 'a@b.test', email_verified: false, name: 'A' } }), { id: 'g-1', email: null, name: 'A' });
-  assert.deepEqual(await profileOf('google', { userinfo: { sub: 'g-1', email: 'a@b.test', email_verified: true } }), { id: 'g-1', email: 'a@b.test', name: null });
+  assert.deepEqual(await profileOf('google', { userinfo: { sub: 'g-1', email: 'a@b.test', email_verified: false, name: 'A' } }), { id: 'g-1', email: null, name: 'A', picture: null });
+  assert.deepEqual(await profileOf('google', { userinfo: { sub: 'g-1', email: 'a@b.test', email_verified: true } }), { id: 'g-1', email: 'a@b.test', name: null, picture: null });
   assert.deepEqual(
     await profileOf('naver', { 'nid/me': { resultcode: '00', response: { id: 'n-1', email: 'a@b.test', name: '이름' } } }),
-    { id: 'n-1', email: 'a@b.test', name: '이름' },
+    { id: 'n-1', email: 'a@b.test', name: '이름', picture: null },
   );
-  assert.deepEqual(await profileOf('facebook', { '/me': { id: 'f-1', name: 'F', email: 'a@b.test' } }), { id: 'f-1', email: 'a@b.test', name: 'F' });
+  assert.deepEqual(await profileOf('facebook', { '/me': { id: 'f-1', name: 'F', email: 'a@b.test' } }), { id: 'f-1', email: 'a@b.test', name: 'F', picture: null });
+});
+
+test('the profile picture is taken where the member set one; a provider default picture is not', async () => {
+  const picture = async (key, pages) => (await profileOf(key, pages)).picture;
+  const kakao = profile => ({ 'user/me': { id: 1, kakao_account: { profile } } });
+  assert.equal(await picture('kakao', kakao({ profile_image_url: 'https://k.test/a.jpg', is_default_image: false })), 'https://k.test/a.jpg');
+  assert.equal(await picture('kakao', kakao({ profile_image_url: 'https://k.test/default.jpg', is_default_image: true })), null);
+  // 사진 제공에 동의하지 않으면 주소가 오지 않는다.
+  assert.equal(await picture('kakao', kakao({ nickname: 'n', profile_image_needs_agreement: true })), null);
+  const naver = profile_image => ({ 'nid/me': { resultcode: '00', response: { id: 'n-1', profile_image } } });
+  assert.equal(await picture('naver', naver('https://phinf.test/me.jpg')), 'https://phinf.test/me.jpg');
+  assert.equal(await picture('naver', naver('https://ssl.pstatic.net/static/pwe/address/img_profile.png')), null);
+  // 구글은 작은 사진의 주소를 주므로 크기만 바꿔 받는다.
+  assert.equal(await picture('google', { userinfo: { sub: 'g-1', picture: 'https://lh3.test/a/abc=s96-c' } }), 'https://lh3.test/a/abc=s512-c');
+  assert.equal(await picture('github', { 'user/emails': [], '/user': { id: 7, login: 'octo', avatar_url: 'https://avatars.test/u/7?v=4' } }), 'https://avatars.test/u/7?v=4');
+  const facebook = data => ({ '/me': { id: 'f-1', picture: { data } } });
+  assert.equal(await picture('facebook', facebook({ url: 'https://fb.test/p.jpg', is_silhouette: false })), 'https://fb.test/p.jpg');
+  assert.equal(await picture('facebook', facebook({ url: 'https://fb.test/blank.jpg', is_silhouette: true })), null);
 });
 
 test('github takes the verified primary email from the email list, not the public profile email', async () => {
   const user = { id: 7, login: 'octo', name: null, email: 'public@b.test' };
   assert.deepEqual(
     await profileOf('github', { 'user/emails': [{ email: 'old@b.test', primary: false, verified: true }, { email: 'main@b.test', primary: true, verified: true }], '/user': user }),
-    { id: '7', email: 'main@b.test', name: 'octo' },
+    { id: '7', email: 'main@b.test', name: 'octo', picture: null },
   );
   assert.equal((await profileOf('github', { 'user/emails': [{ email: 'main@b.test', primary: true, verified: false }], '/user': user })).email, null);
 });
@@ -131,7 +149,7 @@ test('apple signs a short-lived client secret and reads the member from the id t
   const apple = find('apple');
   const calls = [];
   const fetcher = claims => async (url, init) => { calls.push({ url, init }); return json({ id_token: idToken(claims) }); };
-  assert.deepEqual(await apple.fetchProfile(config, input, fetcher({ sub: 'a-1', email: 'a@b.test', email_verified: 'true' })), { id: 'a-1', email: 'a@b.test', name: null });
+  assert.deepEqual(await apple.fetchProfile(config, input, fetcher({ sub: 'a-1', email: 'a@b.test', email_verified: 'true' })), { id: 'a-1', email: 'a@b.test', name: null, picture: null });
   assert.equal(calls[0].url, 'https://appleid.apple.com/auth/token');
   assert.equal(calls[0].init.body.get('client_secret').split('.').length, 3);
   assert.equal((await apple.fetchProfile(config, input, fetcher({ sub: 'a-1', email: 'a@b.test', email_verified: false }))).email, null);

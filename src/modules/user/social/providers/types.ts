@@ -9,6 +9,9 @@ export type SocialProfile = {
   // 제공자가 본인 것으로 확인한 이메일만 담는다. 확인되지 않았거나 제공에 동의하지 않았으면 null.
   email: string | null;
   name: string | null;
+  // 프로필 사진의 https 주소. 가입할 때 한 번 내려받아 회원의 프로필 이미지로 둔다(../picture.ts).
+  // 사진이 없거나 제공자의 기본 그림이면 null. 생략하면 사진을 받지 않는다.
+  picture?: string | null;
 };
 
 // 관리자 화면에서 입력받는 값 하나.

@@ -26,6 +26,6 @@ export default oauth2Provider({
     // 프로필의 이메일은 공개로 설정한 것만 나오고 확인 여부도 알 수 없다. 이메일 목록에서 확인된 대표 이메일을 찾는다.
     const emails = await getJson("https://api.github.com/user/emails", accessToken, fetcher, HEADERS);
     const primary = Array.isArray(emails) ? emails.find((item) => item?.primary && item?.verified) : null;
-    return { id: String(user.id), email: text(primary?.email), name: text(user.name) ?? text(user.login) };
+    return { id: String(user.id), email: text(primary?.email), name: text(user.name) ?? text(user.login), picture: text(user.avatar_url) };
   },
 });

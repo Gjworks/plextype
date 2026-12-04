@@ -7,6 +7,7 @@ import * as query from "@/modules/user/actions/social.query";
 import type { ProviderDefinition, SocialProfile } from "./providers";
 import { accountIdFor, unusablePassword, type SocialLoginState } from "./flow";
 import type { SocialLoginMessageCode } from "./messages";
+import { saveProfilePicture } from "./picture";
 import { SOCIAL_LOGIN_LINKS_PATH } from "./paths";
 
 // 제공자에서 본인 확인을 마친 뒤 할 일을 정한다. 응답을 만드는 것은 콜백 라우트의 몫이다.
@@ -73,6 +74,7 @@ async function signUp(definition: ProviderDefinition, profile: SocialProfile, re
   if (!created?.id) return error("signup-failed");
 
   await query.createLink({ userId: created.id, provider, providerUserId: profile.id, email: profile.email, createdAccount: true });
+  await saveProfilePicture(created.id, provider, profile.picture);
   return statusError(created) ?? { type: "session", user: created, redirect };
 }
 

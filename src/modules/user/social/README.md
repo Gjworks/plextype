@@ -13,6 +13,7 @@
 
 - 켜지 않은 제공자는 버튼도 라우트도 열리지 않습니다. 하나도 켜지 않은 사이트에서는 로그인 화면이 달라지지 않습니다.
 - 가입에는 이메일이 필요합니다. 제공자 콘솔에서 이메일 제공 동의 항목을 켭니다.
+- 닉네임(별명)과 프로필 사진은 선택입니다. 동의 항목을 켜면 가입할 때 회원의 닉네임과 프로필 이미지로 들어갑니다.
 - 애플은 https 주소만 받으므로 로컬 주소에서는 쓸 수 없습니다.
 - 설정은 설정 테이블(`AppSetting`)에 `social-login.<제공자>` 키로 저장합니다. 비밀 값은 서버의 `SECRET_KEY`로 암호화해 `social-login.<제공자>.secret`에 따로 두며 화면에 다시 보여 주지 않습니다.
 - `SECRET_KEY`가 바뀌면 저장된 비밀 값을 풀 수 없으므로 다시 입력해야 합니다.
@@ -52,7 +53,12 @@ export default oauth2Provider({
   loadProfile: async (accessToken, fetcher) => {
     const user = await getJson("https://discord.com/api/users/@me", accessToken, fetcher);
     if (!text(user?.id)) return null;
-    return { id: user.id, email: user.verified ? text(user.email) : null, name: text(user.global_name) ?? text(user.username) };
+    return {
+      id: user.id,
+      email: user.verified ? text(user.email) : null,
+      name: text(user.global_name) ?? text(user.username),
+      picture: text(user.avatar) ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=512` : null,
+    };
   },
 });
 ```
@@ -69,6 +75,7 @@ export const socialProviders: ProviderDefinition[] = [discord];
 - 표준 OAuth 2.0 제공자는 `oauth2Provider`에 주소와 `loadProfile`만 넘깁니다. 흐름이 다르면 `ProviderDefinition`을 직접 채웁니다(`social/providers/apple.ts` 참고).
 - `key`는 주소(`/api/social-login/<key>/...`)와 설정 키, 연결 테이블에 그대로 들어갑니다. 소문자·숫자·하이픈으로 32자까지 쓰고, 쓰기 시작한 뒤에는 바꾸지 않습니다. 형식을 벗어난 정의는 등록되지 않고 서버 로그에 남습니다.
 - `loadProfile`은 제공자가 본인 것으로 확인한 이메일만 `email`에 담습니다. 확인 여부를 알 수 없으면 그 이유를 주석으로 남깁니다. 확인되지 않은 이메일을 담으면 남의 이메일로 가입할 수 있게 됩니다.
+- `picture`에는 회원이 직접 정한 프로필 사진의 https 주소를 담습니다. 제공자의 기본 그림은 담지 않습니다. 생략하면 사진을 받지 않습니다.
 - 입력받을 값은 `fields`에 적습니다. `secret: true`인 값은 암호화해 저장됩니다.
 - 결과를 POST로 돌려주는 제공자는 `callbackMethod: "POST"`를 적습니다. 리다이렉트 주소가 `/api/external-callback/social-login/<key>`로 바뀝니다.
 - 로고는 `logo`(`viewBox`와 path의 `d`)로 넣습니다. 한 가지 색으로 그려지며, 생략하면 이름의 첫 글자가 나옵니다.
@@ -81,6 +88,9 @@ export const socialProviders: ProviderDefinition[] = [discord];
 - **로그인**: 연결된 회원이 있으면 그 회원으로 로그인합니다. 승인 대기·차단 상태는 비밀번호 로그인과 같이 막습니다.
 - **가입**: 연결된 회원이 없으면 새 회원을 만듭니다. 회원가입 허용과 가입 후 상태 설정을 그대로 따릅니다.
   아이디는 `<제공자>_<해시>`로 만들고, 닉네임은 제공자가 준 이름을 쓰되 겹치면 숫자를 붙입니다.
+- **프로필 사진**: 가입할 때 제공자의 사진을 한 번 내려받아 512px 이하의 webp로 회원의 보관함에 두고 프로필 이미지로 지정합니다.
+  회원이 올린 파일과 같게 다뤄지므로 회원 정보 화면에서 바꾸거나 지울 수 있습니다. 사진을 받지 못해도 가입은 끝납니다.
+  가입한 뒤에는 제공자의 사진이 바뀌어도 따라가지 않고, 로그인이나 계정 연결로는 프로필 이미지를 바꾸지 않습니다. 애플은 사진을 주지 않습니다.
 - **같은 이메일의 기존 회원**: 자동으로 합치지 않습니다. 이메일만으로 다른 사람의 계정에 들어가는 일을 막기 위함입니다.
   기존 회원은 로그인한 뒤 연결·해제 화면(`/user/social-login`)에서 직접 연결합니다.
 - **연결 해제**: 소셜 로그인으로 만든 계정의 연결은 해제할 수 없습니다. 비밀번호를 모르는 계정이라 로그인할 방법이 없어집니다.
@@ -97,6 +107,7 @@ export const socialProviders: ProviderDefinition[] = [discord];
 | `social/config.ts` | 저장된 설정 읽기, 켜진 제공자 판정 |
 | `social/flow.ts` | state 저장·확인, 사이트 주소·IP 구하기, 새 회원의 아이디·비밀번호 |
 | `social/complete.ts` | 본인 확인 뒤의 로그인·가입·연결 판단 |
+| `social/picture.ts` | 가입한 회원의 프로필 사진 내려받기와 저장 |
 | `social/messages.ts` | 안내 화면의 코드별 문구 |
 | `social/paths.ts` | 회원 화면이 쓰는 주소 |
 | `social/loginProviders.tsx` | 켜진 제공자를 로그인·가입 화면의 버튼으로 내놓음(`src/core/utils/auth/loginProviders.ts`가 읽음) |
