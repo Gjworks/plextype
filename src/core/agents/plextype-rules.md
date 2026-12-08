@@ -137,6 +137,7 @@
 - `src/extensions/registry.tsx`는 각 모듈/스킨 registry를 import해서 조립만 한다.
 - 다른 프로젝트로 넘길 모듈이나 스킨은 컴포넌트, action/query, prisma 조각, registry를 같은 폴더 단위로 유지한다.
 - 폴더 추가나 `extensions:sync`만으로 registry가 자동 등록되지는 않는다. 공통 registry에서 명시적으로 연결한다.
+- 메일·푸시·외부 API 호출처럼 느리거나 실패할 수 있는 Trigger 핸들러는 등록에 `queue: true`를 주어 작업 큐에서 실행한다. 큐의 핸들러는 요청 밖에서 실행되므로 세션과 `context.args`를 읽지 않는다.
 - 기능 전용 Trigger는 기능 폴더에 두되, `src/extensions/triggerRegistry.ts`를 통해 공통 실행 장치에 연결한다. 코어 Trigger 엔진 자체를 기능 폴더로 옮기지 않는다.
 
 ---

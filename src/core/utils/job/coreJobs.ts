@@ -1,5 +1,6 @@
 import { deleteAuditLogsBeforeQuery } from "@/core/utils/audit/audit.query";
 import { log } from "@/core/utils/log/logger";
+import { triggerJob } from "@/core/utils/trigger/triggerHub";
 import { defineJob, defineJobs } from "./define";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,6 +21,7 @@ export const pruneAuditLogsJob = defineJob({
 });
 
 export const coreJobs = defineJobs({
+  jobs: [triggerJob],
   // 새벽 4시는 이용이 가장 적은 시간대다.
   schedules: [{ name: "audit.prune", schedule: { dailyAt: "04:00" }, job: pruneAuditLogsJob }],
 });
