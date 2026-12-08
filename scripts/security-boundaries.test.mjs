@@ -247,6 +247,7 @@ function documentHarness() {
     'next/cache': {}, '@/modules/posts/actions/posts.query': { findModuleByMid: async () => ({ id: 1 }) },
     './_type': {}, '@utils/validation/formValidator': {},
     '@utils/trigger/triggerWrapper': { withTrigger: (_name, fn) => fn },
+    '@utils/trigger/hookHub': { runGuards: async () => null, applyFilters: async (_event, value) => value }, '@utils/log/logger': { log: { error: () => {} } },
     '@/modules/posts/actions/skinCapability': {}, '@/core/utils/auth/password': {},
   });
   return { api, document, setAllowed: value => { allowed = value; }, setViewer: value => { viewer = value; }, writes: () => writes };
@@ -280,6 +281,7 @@ test('comment action rejects missing comment permission even when document read 
       canReadDocument: async () => true, canAccessBoard: async (_id, action) => action === 'read' },
     './comment.query': { findDocumentCommentAccessInfo: async () => ({ id: 5, moduleId: 1 }), insertComment: async () => writes++ },
     'next/cache': {}, '@utils/trigger/triggerWrapper': { withTrigger: (_name, fn) => fn },
+    '@utils/trigger/hookHub': { runGuards: async () => null, applyFilters: async (_event, value) => value }, '@utils/log/logger': { log: { error: () => {} } },
     '@/core/utils/settings/settings.query': {},
   });
   const form = new FormData(); form.set('documentId', '5'); form.set('content', 'test');
@@ -525,7 +527,8 @@ test('secret password throttle rejects before expensive password verification', 
     '@/modules/posts/actions/access': { getBoardViewer: async () => null, canReadDocument: async () => true },
     'next/headers': {}, './document.query': {}, '@/modules/document/actions/document.query': { findDocumentBySlug: async () => document },
     'next/cache': {}, '@/modules/posts/actions/posts.query': {}, './_type': {}, '@utils/validation/formValidator': {},
-    '@utils/trigger/triggerWrapper': { withTrigger: (_name, fn) => fn }, '@/modules/posts/actions/skinCapability': {},
+    '@utils/trigger/triggerWrapper': { withTrigger: (_name, fn) => fn },
+    '@utils/trigger/hookHub': { runGuards: async () => null, applyFilters: async (_event, value) => value }, '@utils/log/logger': { log: { error: () => {} } }, '@/modules/posts/actions/skinCapability': {},
     '@/core/utils/auth/password': { verifyPassword: async () => { checks++; return false; } },
   });
   assert.equal((await api.unlockDocumentSecretAction('private', 'guess')).success, false);
