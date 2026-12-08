@@ -1,0 +1,152 @@
+// defineAction과 defineApi의 처리 순서와 응답 형식을 인증·Redis 없이 확인한다.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import ts from 'typescript';
+
+const require = createRequire(import.meta.url);
+
+function load(file, mocks = {}) {
+  const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+  const compiled = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true,
+  } }).outputText;
+  const exports = {};
+  new Function('require', 'exports', compiled)(name => {
+    if (name === 'server-only') return {};
+    if (name in mocks) return mocks[name];
+    if (name === 'zod') return require(name);
+    throw new Error(`Unexpected dependency: ${name}`);
+  }, exports);
+  return exports;
+}
+
+const { z } = require('zod');
+const pipeline = load('src/core/action/pipeline.ts');
+const member = { id: 7, accountId: 'member', isAdmin: false, groups: [] };
+const admin = { id: 1, accountId: 'admin', isAdmin: true, groups: [] };
+
+// 요청마다 바꿔 끼우는 상태. viewer는 로그인한 사람, allowed는 요청 제한 통과 여부다.
+function setup(state = {}) {
+  const calls = [];
+  const rateLimit = { consumeRateLimit: async (scope, subject) => { calls.push([scope, subject]); return { allowed: state.allowed ?? true, retryAfter: 30 }; } };
+  const action = load('src/core/action/defineAction.ts', {
+    'next/navigation': { unstable_rethrow: error => { if (error?.digest?.startsWith('NEXT_')) throw error; } },
+    '@/core/utils/auth/rateLimit': rateLimit,
+    './pipeline': pipeline,
+    './viewer': { getViewer: async () => state.viewer ?? null, getClientIp: async () => state.ip ?? null },
+  });
+  const api = load('src/core/action/defineApi.ts', {
+    'next/server': { NextResponse: { json: (body, init) => Response.json(body, init) } },
+    '@/core/utils/auth/rateLimit': rateLimit,
+    '@/core/utils/auth/jwtAuth': { verify: async token => (token === 'valid' ? state.viewer : null) },
+    '@/modules/user/actions/apiToken.query': {
+      readBearerToken: header => /^Bearer\s+(\S+)$/i.exec(header || '')?.[1] ?? null,
+      verifyApiToken: async (token, scope) => (token === 'pxt_ok' && scope === 'store:download' ? { userId: 7, tokenName: 't', accountName: 'm' } : null),
+    },
+    './pipeline': pipeline,
+  });
+  return { ...action, ...api, calls };
+}
+
+const request = (url, init = {}) => {
+  const req = new Request(url, init);
+  req.nextUrl = new URL(url);
+  req.cookies = { get: name => (name === 'accessToken' && init.cookie ? { value: init.cookie } : undefined) };
+  return req;
+};
+const quiet = async fn => {
+  const original = console.error; console.error = () => {};
+  try { return await fn(); } finally { console.error = original; }
+};
+
+test('FormData becomes a plain object and repeated names become arrays', () => {
+  const form = new FormData();
+  form.append('title', 'a'); form.append('tag', 'x'); form.append('tag', 'y');
+  assert.deepEqual(pipeline.toPlainInput(form), { title: 'a', tag: ['x', 'y'] });
+  assert.deepEqual(pipeline.toPlainInput({ id: 1 }), { id: 1 });
+});
+
+test('an action without auth requires login, and admin actions reject members', async () => {
+  const handler = async () => ({ success: true, message: 'ok' });
+  assert.equal((await setup().defineAction({ name: 't.a', handler })()).message, '로그인이 필요합니다.');
+  assert.equal((await setup({ viewer: member }).defineAction({ name: 't.a', auth: 'admin', handler })()).message, '관리자 권한이 필요합니다.');
+  assert.equal((await setup({ viewer: admin }).defineAction({ name: 't.a', auth: 'admin', handler })()).success, true);
+  assert.equal((await setup().defineAction({ name: 't.a', auth: 'guest', handler })()).success, true);
+});
+
+test('input is validated before the handler runs, with one message per field', async () => {
+  let ran = false;
+  const action = setup({ viewer: member }).defineAction({
+    name: 't.save',
+    input: z.object({ documentId: z.coerce.number().int().positive(), content: z.string().min(1, '내용을 입력해주세요.') }),
+    handler: async ({ input, viewer }) => { ran = true; return { success: true, message: 'ok', data: { ...input, by: viewer.id } }; },
+  });
+  const bad = new FormData(); bad.append('documentId', '3'); bad.append('content', '');
+  assert.deepEqual(await action(bad), { success: false, type: 'error', message: '내용을 입력해주세요.', fieldErrors: { content: '내용을 입력해주세요.' } });
+  assert.equal(ran, false);
+  const good = new FormData(); good.append('documentId', '3'); good.append('content', 'hi');
+  assert.deepEqual((await action(good)).data, { documentId: 3, content: 'hi', by: 7 });
+});
+
+test('ActionError reaches the user; other errors are hidden; redirects pass through', async () => {
+  const { defineAction } = setup({ viewer: member });
+  const failing = defineAction({ name: 't.a', handler: async () => { throw new pipeline.ActionError('이미 처리되었습니다.'); } });
+  assert.equal((await failing()).message, '이미 처리되었습니다.');
+  const broken = defineAction({ name: 't.a', handler: async () => { throw new Error('connection refused at 10.0.0.5'); } });
+  assert.equal((await quiet(() => broken())).message, pipeline.INTERNAL_ERROR_MESSAGE);
+  const redirecting = defineAction({ name: 't.a', handler: async () => { throw Object.assign(new Error('redirect'), { digest: 'NEXT_REDIRECT;/x' }); } });
+  await assert.rejects(redirecting(), { digest: 'NEXT_REDIRECT;/x' });
+});
+
+test('rate limits count per member, fall back to IP for guests, and block unknown clients', async () => {
+  const handler = async () => ({ success: true, message: 'ok' });
+  const rateLimit = { limit: 1, window: 60 };
+  const logged = setup({ viewer: member });
+  await logged.defineAction({ name: 't.a', rateLimit, handler })();
+  assert.deepEqual(logged.calls, [['action:t.a', 'user:7']]);
+  const guest = setup({ ip: '1.2.3.4' });
+  await guest.defineAction({ name: 't.a', auth: 'guest', rateLimit, handler })();
+  assert.deepEqual(guest.calls, [['action:t.a', 'ip:1.2.3.4']]);
+  assert.equal((await setup().defineAction({ name: 't.a', auth: 'guest', rateLimit, handler })()).success, false);
+  assert.equal((await setup({ viewer: member, allowed: false }).defineAction({ name: 't.a', rateLimit, handler })()).success, false);
+});
+
+test('an API wraps data, reads query or JSON by method, and maps failures to status codes', async () => {
+  const { defineApi } = setup({ viewer: member });
+  const GET = defineApi({ name: 't.list', input: z.object({ page: z.coerce.number().default(1) }), handler: async ({ input, params }) => ({ page: input.page, id: params.id }) });
+  const ok = await GET(request('http://x/api?page=2', { cookie: 'valid' }), { params: Promise.resolve({ id: 'a' }) });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { success: true, type: 'success', message: '', data: { page: 2, id: 'a' } });
+
+  const unauthorized = await GET(request('http://x/api'));
+  assert.equal(unauthorized.status, 401);
+  assert.equal((await unauthorized.json()).code, 'UNAUTHORIZED');
+
+  const POST = defineApi({ name: 't.save', input: z.object({ title: z.string().min(1, '제목을 입력해주세요.') }), handler: async ({ input }) => input });
+  const post = (body, headers = {}) => POST(request('http://x/api', { method: 'POST', body, headers: { authorization: 'Bearer valid', ...headers } }));
+  assert.deepEqual((await (await post(JSON.stringify({ title: 'a' }))).json()).data, { title: 'a' });
+  const invalid = await post(JSON.stringify({ title: '' }));
+  assert.equal(invalid.status, 422);
+  assert.deepEqual((await invalid.json()).fieldErrors, { title: '제목을 입력해주세요.' });
+  assert.equal((await post('{')).status, 400);
+
+  const broken = defineApi({ name: 't.x', handler: async () => { throw new Error('secret detail'); } });
+  const failed = await quiet(() => broken(request('http://x/api', { cookie: 'valid' })));
+  assert.equal(failed.status, 500);
+  assert.ok(!JSON.stringify(await failed.json()).includes('secret detail'));
+});
+
+test('token APIs accept only a token with the scope, and rate-limited APIs answer 429 with Retry-After', async () => {
+  const handler = async ({ token }) => token.userId;
+  const DOWNLOAD = setup().defineApi({ name: 't.download', auth: { token: 'store:download' }, handler });
+  assert.equal((await DOWNLOAD(request('http://x/api', { headers: { authorization: 'Bearer pxt_ok' } }))).status, 200);
+  assert.equal((await DOWNLOAD(request('http://x/api', { headers: { authorization: 'Bearer pxt_other' } }))).status, 401);
+  assert.equal((await DOWNLOAD(request('http://x/api'))).status, 401);
+
+  const limited = setup({ allowed: false }).defineApi({ name: 't.download', auth: { token: 'store:download' }, rateLimit: { limit: 1, window: 60 }, handler });
+  const response = await limited(request('http://x/api', { headers: { authorization: 'Bearer pxt_ok' } }));
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('retry-after'), '30');
+});

@@ -1,0 +1,120 @@
+import "server-only";
+import { NextResponse, type NextRequest } from "next/server";
+import type { z } from "zod";
+import { consumeRateLimit } from "@/core/utils/auth/rateLimit";
+import { verify } from "@/core/utils/auth/jwtAuth";
+import { readBearerToken, verifyApiToken } from "@/modules/user/actions/apiToken.query";
+import {
+  ActionError, INTERNAL_ERROR_MESSAGE, authorize, clientIpFrom, rateLimitSubject, toPlainInput, validateInput,
+  type AuthRule, type RateLimitRule, type Viewer,
+} from "./pipeline";
+
+// API 토큰으로 부른 요청의 주인. auth가 { token }일 때만 있다.
+export type ApiTokenOwner = { userId: number; tokenName: string; accountName: string };
+
+export type ApiContext<I, P> = {
+  request: NextRequest;
+  input: I;
+  // 라우트의 동적 구간(예: [uuid]).
+  params: P;
+  viewer: Viewer | null;
+  token: ApiTokenOwner | null;
+};
+
+export type ApiConfig<S extends z.ZodType | undefined, R, P> = {
+  // "<모듈>.<동작>" 형식. 요청 제한의 키와 오류 기록의 이름으로 쓴다.
+  name: string;
+  // 생략하면 member. { token: "<scope>" }는 회원이 발급한 API 토큰 중 그 scope를 가진 것만 받는다.
+  auth?: AuthRule | { token: string };
+  // GET·HEAD·DELETE는 쿼리 문자열을, 그 밖의 메서드는 본문(JSON 또는 폼)을 검증한다.
+  input?: S;
+  rateLimit?: RateLimitRule;
+  // 돌려준 값은 data에 담긴다. 상태 코드나 헤더를 직접 정하려면 Response를 돌려준다.
+  handler: (context: ApiContext<S extends z.ZodType ? z.output<S> : unknown, P>) => Promise<R | Response>;
+};
+
+const errorResponse = (error: ActionError, headers?: HeadersInit) => NextResponse.json({
+  success: false, type: "error", code: error.code, message: error.message, data: null,
+  ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}),
+}, { status: error.status, headers });
+
+async function readInput(request: NextRequest) {
+  if (["GET", "HEAD", "DELETE"].includes(request.method)) {
+    return toPlainInput(searchParamsToFormData(request.nextUrl.searchParams));
+  }
+  const contentType = request.headers.get("content-type") || "";
+  if (contentType.includes("multipart/form-data") || contentType.includes("application/x-www-form-urlencoded")) {
+    return toPlainInput(await request.formData());
+  }
+  const text = await request.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ActionError("본문이 올바른 JSON이 아닙니다.", { status: 400, code: "INVALID_JSON" });
+  }
+}
+
+// 쿼리 문자열도 같은 이름이 여러 번 올 수 있으므로 본문과 같은 규칙으로 객체를 만든다.
+function searchParamsToFormData(params: URLSearchParams) {
+  const form = new FormData();
+  params.forEach((value, key) => form.append(key, value));
+  return form;
+}
+
+async function viewerFrom(request: NextRequest): Promise<Viewer | null> {
+  const token = readBearerToken(request.headers.get("authorization")) || request.cookies.get("accessToken")?.value;
+  const verified = token ? await verify(token) : null;
+  if (!verified?.id) return null;
+  return { id: verified.id, accountId: verified.accountId, isAdmin: Boolean(verified.isAdmin), groups: verified.groups ?? [], nickName: verified.nickName };
+}
+
+/**
+ * route.ts의 메서드 핸들러를 만든다. 인증 → 요청 제한 → 입력 검증 → 핸들러 순서와 응답 형식을 고정한다.
+ * 성공은 { success: true, type: "success", message: "", data }, 실패는 { success: false, type: "error", code, message, data: null }이다.
+ * `export const GET = defineApi({ ... })`으로 쓴다.
+ */
+export function defineApi<S extends z.ZodType | undefined = undefined, R = unknown, P = Record<string, string>>(config: ApiConfig<S, R, P>) {
+  return async (request: NextRequest, route?: { params?: Promise<P> }): Promise<Response> => {
+    try {
+      const auth = config.auth ?? "member";
+      let viewer: Viewer | null = null;
+      let token: ApiTokenOwner | null = null;
+
+      if (typeof auth === "object") {
+        const bearer = readBearerToken(request.headers.get("authorization"));
+        token = bearer ? await verifyApiToken(bearer, auth.token) : null;
+        if (!token) throw new ActionError("API 토큰이 없거나 권한이 부족합니다.", { status: 401, code: "UNAUTHORIZED" });
+      } else {
+        viewer = await viewerFrom(request);
+        authorize(auth, viewer);
+      }
+
+      if (config.rateLimit) {
+        const clientIp = clientIpFrom(request.headers.get("x-forwarded-for"), request.headers.get("x-real-ip"));
+        // API 토큰 요청은 토큰 주인을 회원으로 보고 센다.
+        const subject = rateLimitSubject(config.rateLimit, viewer ?? (token ? { id: token.userId } as Viewer : null), clientIp);
+        if (!subject) throw new ActionError("요청을 확인할 수 없습니다.", { status: 400, code: "UNKNOWN_CLIENT" });
+        const { allowed, retryAfter } = await consumeRateLimit(`api:${config.name}`, subject, config.rateLimit.limit, config.rateLimit.window);
+        if (!allowed) {
+          return errorResponse(
+            new ActionError("요청이 너무 많습니다. 잠시 후 다시 시도해주세요.", { status: 429, code: "RATE_LIMITED" }),
+            { "Retry-After": String(retryAfter) },
+          );
+        }
+      }
+
+      const input = validateInput(config.input, await readInput(request));
+      const params = (route?.params ? await route.params : {}) as P;
+      const result = await config.handler({ request, input, params, viewer, token } as ApiContext<any, P>);
+      if (result instanceof Response) return result;
+      return NextResponse.json({ success: true, type: "success", message: "", data: result ?? null });
+    } catch (error) {
+      if (error instanceof ActionError) return errorResponse(error);
+      console.error(`[api:${config.name}]`, error);
+      return errorResponse(new ActionError(INTERNAL_ERROR_MESSAGE, { status: 500, code: "INTERNAL_ERROR" }));
+    }
+  };
+}
+
+export { ActionError };

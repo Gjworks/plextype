@@ -110,6 +110,8 @@
 - DB 조회와 raw query는 `*.query.ts`에 둔다.
 - UI에서 필요한 데이터는 action을 통해 가져온다.
 - action은 인증, 권한, 입력 검증, revalidate 처리를 담당한다.
+- 새 서버 액션은 `defineAction`(`@/core/action/defineAction`), 새 `route.ts`는 `defineApi`(`@/core/action/defineApi`)로 만든다. 인증·요청 제한·입력 검증·오류 응답을 핸들러 안에서 다시 구현하지 않는다.
+- 사용자에게 보여줄 실패는 `ActionError`로 던진다. `catch`로 예외를 삼키고 고정 문구만 돌려주지 않는다.
 - query는 DB 접근만 담당하고 UI 상태나 redirect를 처리하지 않는다.
 - raw SQL을 쓸 때는 사용자 입력을 문자열로 직접 이어붙이지 않는다.
 - 파일 업로드, 결제, 알림, 권한 변경처럼 사이드 이펙트가 있는 작업은 action에 모아둔다.

@@ -1,0 +1,91 @@
+// defineAction과 defineApi가 함께 쓰는 판정 로직. 요청·쿠키·DB에 닿지 않아 단독으로 테스트한다.
+import type { z } from "zod";
+
+// 요청한 사람. 액세스 토큰을 검증해 얻으며 비로그인이면 null이다.
+export type Viewer = {
+  id: number;
+  accountId: string;
+  isAdmin: boolean;
+  groups: number[];
+  nickName?: string | null;
+};
+
+// guest는 누구나, member는 로그인한 회원, admin은 관리자만 통과한다.
+export type AuthRule = "guest" | "member" | "admin";
+
+export type RateLimitRule = {
+  // window초 동안 허용하는 횟수.
+  limit: number;
+  window: number;
+  // 횟수를 세는 단위. 생략하면 로그인한 요청은 회원, 비로그인 요청은 IP로 센다.
+  by?: "viewer" | "ip";
+};
+
+export type ActionErrorOptions = {
+  // API 응답의 HTTP 상태. 서버 액션에서는 쓰이지 않는다.
+  status?: number;
+  // 클라이언트가 문구 대신 분기에 쓰는 값.
+  code?: string;
+  fieldErrors?: Record<string, string>;
+};
+
+// 핸들러가 사용자에게 보여줄 실패를 알릴 때 던진다. 이 밖의 예외는 내부 오류로 보고 문구를 숨긴다.
+export class ActionError extends Error {
+  status: number;
+  code: string;
+  fieldErrors?: Record<string, string>;
+
+  constructor(message: string, options: ActionErrorOptions = {}) {
+    super(message);
+    this.name = "ActionError";
+    this.status = options.status ?? 400;
+    this.code = options.code ?? "BAD_REQUEST";
+    this.fieldErrors = options.fieldErrors;
+  }
+}
+
+export const INTERNAL_ERROR_MESSAGE = "요청을 처리하지 못했습니다.";
+
+// FormData를 일반 객체로 바꾼다. 같은 이름이 여러 번 오면 배열로 모은다. 이미 객체면 그대로 돌려준다.
+export function toPlainInput(input: unknown): unknown {
+  if (typeof FormData === "undefined" || !(input instanceof FormData)) return input;
+  const plain: Record<string, unknown> = {};
+  for (const key of new Set(input.keys())) {
+    const values = input.getAll(key);
+    plain[key] = values.length > 1 ? values : values[0];
+  }
+  return plain;
+}
+
+export function authorize(rule: AuthRule, viewer: Viewer | null) {
+  if (rule === "guest") return;
+  if (!viewer?.id) throw new ActionError("로그인이 필요합니다.", { status: 401, code: "UNAUTHORIZED" });
+  if (rule === "admin" && !viewer.isAdmin) throw new ActionError("관리자 권한이 필요합니다.", { status: 403, code: "FORBIDDEN" });
+}
+
+// 스키마가 없으면 입력을 그대로 돌려준다. 실패하면 필드별 첫 오류를 담아 던진다.
+export function validateInput<S extends z.ZodType>(schema: S | undefined, input: unknown): z.output<S> {
+  if (!schema) return input as z.output<S>;
+  const parsed = schema.safeParse(input);
+  if (parsed.success) return parsed.data;
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of parsed.error.issues) {
+    const field = issue.path[0]?.toString();
+    if (field && !fieldErrors[field]) fieldErrors[field] = issue.message;
+  }
+  throw new ActionError(parsed.error.issues[0]?.message || "입력값을 확인해주세요.", {
+    status: 422, code: "INVALID_INPUT", fieldErrors,
+  });
+}
+
+// 요청 제한에 쓸 주체. 셀 대상이 없으면 null을 돌려주고, 부르는 쪽은 제한 없이 통과시키지 않고 막는다.
+export function rateLimitSubject(rule: RateLimitRule, viewer: Viewer | null, clientIp: string | null) {
+  const useViewer = rule.by ? rule.by === "viewer" : Boolean(viewer?.id);
+  if (useViewer) return viewer?.id ? `user:${viewer.id}` : null;
+  return clientIp ? `ip:${clientIp}` : null;
+}
+
+// 프록시가 여러 주소를 이어 붙이므로 가장 앞의 주소(최초 요청자)를 쓴다.
+export function clientIpFrom(forwardedFor: string | null, realIp: string | null) {
+  return forwardedFor?.split(",")[0]?.trim() || realIp?.trim() || null;
+}

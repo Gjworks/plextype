@@ -123,6 +123,50 @@ setup.mjs           최초 설치 스크립트
 - 메뉴·스킨·레이아웃은 `src/extensions/registry.tsx`에서, 코어 이벤트에 붙는 로직은 트리거(`src/core/utils/trigger`)로 등록합니다.
 - Store의 패키지는 관리자의 쉬운 설치나 `npm run plextype`으로 `src/packages`에 설치합니다. 라우트 연결과 메뉴·스킨 등록이 설치와 함께 되며, 직접 고치는 대신 같은 key로 `src/extensions`에 등록하거나 내 확장으로 가져와 씁니다. 설치기는 `src/modules/installer/README.md`, 패키지 규칙은 `src/extensions/store/README.md`에 있습니다.
 
+### 서버 액션과 API 만들기
+
+새 서버 액션은 `defineAction`, 새 HTTP API는 `defineApi`(둘 다 `src/core/action`)로 만듭니다. 인증, 요청 제한, 입력 검증, 오류 처리를 같은 순서로 처리하므로 핸들러에는 업무 로직만 둡니다.
+
+```ts
+// src/extensions/example/actions/example.action.ts
+"use server";
+import { z } from "zod";
+import { ActionError, defineAction } from "@/core/action/defineAction";
+import * as query from "./example.query";
+
+export const saveExampleAction = defineAction({
+  name: "example.save",
+  auth: "member",
+  input: z.object({ id: z.coerce.number().int().positive(), title: z.string().min(1, "제목을 입력해주세요.") }),
+  rateLimit: { limit: 10, window: 60 },
+  handler: async ({ input, viewer }) => {
+    const example = await query.findExample(input.id);
+    if (!example) throw new ActionError("대상을 찾을 수 없습니다.");
+    return { success: true, message: "저장했습니다.", data: await query.updateExample(input.id, input.title, viewer!.id) };
+  },
+});
+```
+
+```ts
+// src/extensions/example/api/example/route.ts
+import { z } from "zod";
+import { defineApi } from "@/core/action/defineApi";
+import * as query from "../../actions/example.query";
+
+export const GET = defineApi({
+  name: "example.list",
+  auth: "guest",
+  input: z.object({ page: z.coerce.number().int().positive().default(1) }),
+  handler: async ({ input }) => query.findExamples(input.page),
+});
+```
+
+- `auth`는 `guest`(누구나), `member`(로그인한 회원), `admin`(관리자)이고 생략하면 `member`입니다. `defineApi`는 `{ token: "<scope>" }`로 회원이 발급한 API 토큰도 받습니다.
+- 입력은 `FormData`와 객체를 모두 받습니다. `FormData`의 값은 문자열이므로 숫자와 불리언은 `z.coerce`로 받습니다.
+- 사용자에게 보여줄 실패는 `ActionError`로 던집니다. 그 밖의 예외는 서버 로그에만 남고 응답에는 고정 문구가 나갑니다.
+- `defineApi`의 응답은 성공이면 `{ success: true, type: "success", message: "", data }`, 실패면 `{ success: false, type: "error", code, message, data: null }`입니다. 상태 코드는 인증 없음 401, 권한 없음 403, 입력 오류 422(`fieldErrors` 포함), 요청 제한 429(`Retry-After` 헤더), 내부 오류 500입니다.
+- `rateLimit`은 로그인한 요청은 회원별로, 비로그인 요청은 IP별로 셉니다. Redis에 닿지 못하면 요청을 통과시키지 않고 실패로 처리합니다.
+
 ### 요청 단계 접근 제어 확장
 
 `src/proxy.ts`는 코어 proxy(`src/core/proxy/defaultProxy.ts`)에 `@extensions/proxy`를 연결합니다. 이 경로는 `src/extensions/proxy.ts`가 있으면 그 파일을, 없으면 확장이 없는 코어 기본값(`src/core/proxy/defaultProxyExtension.ts`)을 가리키므로 파일을 만들기만 하면 적용됩니다.
@@ -249,6 +293,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
+node --test scripts/define-action.test.mjs
 ```
 
 ## 더 읽을 문서
