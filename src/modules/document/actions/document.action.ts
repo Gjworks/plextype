@@ -516,6 +516,8 @@ export const removeDocumentAction = withTrigger("document.removed", async (id: n
     }
 
     if (!await canAccessBoard(doc.moduleId, "write", loggedInfo)) return { success: false, message: "삭제 권한이 없습니다." };
+    const rejection = await runGuards("document.removing", { input: { id, mid, moduleId: doc.moduleId, userId: doc.userId }, viewer: loggedInfo });
+    if (rejection) return rejection;
     // 🌟 2. DB에서 삭제를 진행합니다.
     await documentQuery.deleteDocument(id);
 

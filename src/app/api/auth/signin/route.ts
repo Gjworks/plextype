@@ -1,3 +1,4 @@
+import { runGuards } from "@/core/utils/trigger/hookHub";
 import { NextResponse } from "next/server";
 import { createHash } from "crypto";
 import { z } from "zod"; // ✅ Zod 추가
@@ -145,6 +146,9 @@ export async function POST(request: Request): Promise<Response> {
         },
       });
     }
+
+    const rejection = await runGuards("auth.signingIn", { input: { accountId, ip: userIp ?? null, client: isMobileClient ? "mobile" : "web" } });
+    if (rejection) return NextResponse.json({ ...rejection, fieldErrors: rejection.fieldErrors ?? { accountId: rejection.message } }, { status: 403 });
 
     // ✅ 3. 사용자 조회
     const userInfo = await prisma.user.findUnique({

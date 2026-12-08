@@ -1,3 +1,4 @@
+import { runGuards } from "@/core/utils/trigger/hookHub";
 import { NextRequest, NextResponse } from "next/server";
 import path from "path";
 import { mkdir, writeFile, readdir, unlink, rmdir } from "fs/promises";
@@ -197,6 +198,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "이미지 파일을 정상적으로 해석할 수 없습니다." }, { status: 400 });
       }
     }
+
+    const rejection = await runGuards("attachment.uploading", {
+      input: { name: file.name, size: file.size, mimeType: validationMimeType, extension: ext },
+      viewer: { id: userId },
+    });
+    if (rejection) return NextResponse.json({ error: rejection.message }, { status: 400 });
 
     const processedFile = await processImageBuffer(fileBuffer, validationMimeType, uploadSettings);
     const outputBuffer = processedFile.buffer;

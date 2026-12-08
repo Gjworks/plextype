@@ -193,6 +193,9 @@ export const saveUser = async (data: any, isProfileUpdate: boolean) => {
 export const removeUser = async (userId: number) => {
   const user = await query.findUserFullById(userId);
   if (!user) throw new Error("삭제할 유저를 찾을 수 없습니다.");
+  // 이 함수는 실패를 예외로 알리므로 guard가 막은 사유도 예외의 메시지로 넘긴다.
+  const rejection = await runGuards("user.removing", { input: { id: user.id, accountId: user.accountId } });
+  if (rejection) throw new Error(rejection.message);
 
   await query.deleteUser(userId);
   // 소셜 로그인 연결은 회원 테이블과 관계를 맺지 않아 함께 지워지지 않는다. 남기면 같은 소셜 계정으로 다시 가입할 때 없는 회원을 가리킨다.

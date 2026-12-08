@@ -199,6 +199,9 @@ export default defineHooks({
 | 이벤트 | 종류 | 시점 |
 |---|---|---|
 | `comment.saving`, `document.saving`, `user.saving` | guard | 댓글·글·회원을 만들거나 고치기 직전. 코어의 권한 확인을 통과한 요청만 온다 |
+| `comment.removing`, `document.removing`, `user.removing` | guard | 댓글·글·회원을 지우기 직전. 코어의 권한 확인을 통과한 요청만 온다 |
+| `attachment.uploading` | guard | 크기·확장자·형식 검사를 통과한 파일을 저장하기 직전. 파일 이름·크기·형식만 온다 |
+| `auth.signingIn` | guard | 아이디·비밀번호 로그인에서 비밀번호를 확인하기 전. 아이디·IP·클라이언트 종류만 온다 |
 | `comment.content`, `document.content` | filter | 댓글·글 본문을 저장하기 직전 |
 | `comment.saved`, `comment.removed`, `document.saved`, `document.removed`, `user.saved`, `user.removed` | 트리거 | 저장·삭제에 성공한 뒤 |
 | `auth.signedIn`, `auth.signinFailed` | 트리거 | 로그인 세션을 발급한 뒤, 아이디·비밀번호 로그인이 틀린 뒤 |
@@ -210,7 +213,7 @@ export default defineHooks({
 - 코어의 변경 액션(저장·수정·삭제)은 `wrapAction`(`src/core/action/wrapAction.ts`)으로 감싸져 있어, 이벤트 표에 없는 동작에도 guard와 트리거를 붙일 수 있습니다. 이벤트 이름은 `<모듈 폴더>.<액션 이름에서 Action을 뺀 것>`입니다(예: `posts.removePostsAdmin`, `user.resetPassword`). guard에는 `{ args, viewer }`가, 트리거에는 `{ args, result }`가 넘어가며 `args`는 그 액션이 받은 인자 그대로입니다. 이 guard는 액션의 권한 확인보다 먼저 실행되므로 `viewer`가 `null`일 수 있습니다. 감싼 액션은 각 `*.action.ts` 파일의 끝에 모여 있습니다.
 - 등록에 `queue: true`를 주면 그 핸들러는 요청 안에서 실행되지 않고 작업 큐로 넘어갑니다. 실패하면 재시도되고(30초, 2분, 8분 뒤) 서버가 내려가도 남으므로, 메일·푸시·외부 API 호출에 씁니다. 큐의 핸들러는 요청 밖에서 실행되어 `cookies()`·로그인 세션·`context.args`를 쓸 수 없고, `data`와 `context.result`는 JSON으로 바뀐 값입니다(Date는 문자열). 두 번 실행해도 결과가 같게 만듭니다.
 - `trigger.json`의 등록에는 `"queue": true`를, `defineTriggers`의 등록에는 `queue: true`와 큐에서 등록을 다시 찾을 `name`("<모듈 ID>.<하는 일>")을 적습니다.
-- 자기 이벤트를 내려면 `runGuards`·`applyFilters`(`src/core/utils/trigger/hookHub.ts`)와 `dispatchTrigger`(`src/core/utils/trigger/triggerHub.ts`)를 부릅니다. 타입은 `GuardEvents`·`FilterEvents`를 선언 병합으로 넓혀 붙입니다.
+- 자기 이벤트를 내려면 `runGuards`·`applyFilters`(`src/core/utils/trigger/hookHub.ts`)와 `dispatchTrigger`(`src/core/utils/trigger/triggerHub.ts`)를 부릅니다. 타입은 `GuardEvents`·`FilterEvents`와 트리거의 `TriggerEvents`(`src/core/utils/trigger/define.ts`)를 선언 병합으로 넓혀 붙입니다.
 - Store 패키지는 루트의 `hooks.ts`와 `triggers.ts`가 설치와 함께 연결됩니다.
 
 ### 기능 권한과 설정 선언하기

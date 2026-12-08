@@ -155,6 +155,8 @@ export const removeCommentAction = withTrigger("comment.removed", async (documen
     }
 
     if (!(await canAccessDocumentComments(documentId, "comment")).allowed) return { success: false, message: "댓글 삭제 권한이 없습니다." };
+    const rejection = await runGuards("comment.removing", { input: { id: commentId, documentId, userId: comment.userId }, viewer: loggedInfo });
+    if (rejection) return rejection;
     const childCount = comment._count?.children ?? 0;
     if (childCount > 0) {
       // 소프트 삭제 (자식이 있는 경우)

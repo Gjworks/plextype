@@ -16,6 +16,14 @@ export interface GuardEvents {
   // 글을 쓰거나 고치기 직전. id가 없으면 새 글이다.
   "document.saving": { input: { id?: number | null; mid: string; moduleId: number; title?: string | null; content?: string | null; categoryId?: number | null; extraFieldData?: Record<string, unknown> }; viewer: HookViewer };
   // 회원을 만들거나 고치기 직전. 가입, 프로필 수정, 관리자의 회원 편집이 모두 지난다.
+  // 권한 확인을 통과한 삭제 요청. 댓글과 글은 작성자 또는 관리자가, 회원은 관리자 또는 본인(탈퇴)이 지운다.
+  "comment.removing": { input: { id: number; documentId: number; userId: number | null }; viewer: HookViewer };
+  "document.removing": { input: { id: number; mid: string; moduleId: number; userId: number | null }; viewer: HookViewer };
+  "user.removing": { input: { id: number; accountId: string } };
+  // 크기·확장자·실제 형식 검사를 통과한 업로드. 저장하기 직전이며 파일 내용은 넘기지 않는다.
+  "attachment.uploading": { input: { name: string; size: number; mimeType: string; extension: string }; viewer: { id: number } };
+  // 아이디·비밀번호 로그인 요청. 잠금 확인을 지난 뒤이고 비밀번호를 확인하기 전이다. 비밀번호는 넘기지 않는다.
+  "auth.signingIn": { input: { accountId: string; ip: string | null; client: "web" | "mobile" } };
   "user.saving": { input: { id?: number | null; accountId?: string; email_address?: string; nickName?: string }; isNew: boolean; isProfileUpdate: boolean };
 }
 
