@@ -6,6 +6,7 @@ import type { ActionResponse } from "@/core/types/actions";
 import { recordAudit, type AuditEntry } from "@/core/utils/audit/audit";
 import { consumeRateLimit } from "@/core/utils/auth/rateLimit";
 import { log, runWithLogContext } from "@/core/utils/log/logger";
+import { can } from "@/core/utils/permission/can";
 import { runGuards } from "@/core/utils/trigger/hookHub";
 import { dispatchTrigger } from "@/core/utils/trigger/triggerHub";
 import {
@@ -23,7 +24,7 @@ export type ActionContext<I> = {
 export type ActionConfig<S extends z.ZodType | undefined, R> = {
   // "<모듈>.<동작>" 형식(예: "comment.save"). 요청 제한의 키, 오류 기록의 이름, guard와 트리거의 이벤트 이름으로 쓴다.
   name: string;
-  // 생략하면 member. 로그인 없이 부를 수 있는 액션만 guest로 연다.
+  // 생략하면 member. 로그인 없이 부를 수 있는 액션만 guest로 연다. { permission: "<key>" }는 그 기능 권한을 받은 회원만 통과시킨다.
   auth?: AuthRule;
   // zod 스키마. FormData는 일반 객체로 바꾼 뒤 검증하므로 숫자·불리언은 z.coerce로 받는다.
   input?: S;
@@ -46,7 +47,7 @@ export function defineAction<S extends z.ZodType | undefined = undefined, R = un
   const run = async (rawInput?: Input): Promise<ActionResponse<R>> => {
     try {
       const viewer = await getViewer();
-      authorize(config.auth ?? "member", viewer);
+      await authorize(config.auth ?? "member", viewer, can);
 
       if (config.rateLimit) {
         const subject = rateLimitSubject(config.rateLimit, viewer, await getClientIp());

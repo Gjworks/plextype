@@ -520,6 +520,8 @@ const isOwnedAdapter = (content: string, packageId: string) => (
 // - index.ts: registry.ts(x)의 관리자 메뉴·스킨. 코어 레지스트리(coreRegistry.tsx)가 읽는다.
 // - installedTriggers.ts: triggers.ts의 트리거. 트리거 허브(triggerHub.ts)가 읽는다.
 // - installedHooks.ts: hooks.ts의 guard와 filter. 훅 허브(hookHub.ts)가 읽는다.
+// - installedPermissions.ts: permissions.ts의 기능 권한 선언. 권한 판정(core/utils/permission/can.ts)이 읽는다.
+// - installedSettings.ts: settings.ts의 설정 선언. 설정 저장소(core/utils/settings/store.ts)가 읽는다.
 // - installedLoginProviders.ts: loginProviders.ts(x)의 로그인 수단. 로그인 화면(core/utils/auth/loginProviders.ts)이 읽는다.
 // - installedSocialProviders.ts: socialProviders.ts의 소셜 로그인 제공자. 소셜 로그인(modules/user/social/registry.ts)이 읽는다.
 // 트리거와 로그인 수단, 제공자는 서버 코드라, 화면 쪽에서도 불러오는 index.ts와 섞지 않고 따로 둔다.
@@ -566,6 +568,8 @@ export async function writePackageRegistry(root: string) {
   const registries = await collect("registry", ["registry.ts", "registry.tsx"]);
   const triggers = await collect("triggers", ["triggers.ts"]);
   const hooks = await collect("hooks", ["hooks.ts"]);
+  const permissions = await collect("permissions", ["permissions.ts"]);
+  const settings = await collect("settings", ["settings.ts"]);
   const loginProviders = await collect("loginProviders", ["loginProviders.ts", "loginProviders.tsx"]);
   const socialProviders = await collect("socialProviders", ["socialProviders.ts"]);
   await fs.mkdir(directory, { recursive: true });
@@ -583,6 +587,16 @@ export async function writePackageRegistry(root: string) {
     hooks.specifiers,
     'import type { HookRegistration } from "@/core/utils/trigger/hooks";',
     "export const installedHooks: HookRegistration[]",
+  ));
+  await fs.writeFile(path.join(directory, "installedPermissions.ts"), render(
+    permissions.specifiers,
+    'import type { PermissionDefinition } from "@/core/utils/permission/define";',
+    "export const installedPermissions: PermissionDefinition[][]",
+  ));
+  await fs.writeFile(path.join(directory, "installedSettings.ts"), render(
+    settings.specifiers,
+    'import type { SettingsDefinition } from "@/core/utils/settings/define";',
+    "export const installedSettings: SettingsDefinition[][]",
   ));
   await fs.writeFile(path.join(directory, "installedLoginProviders.ts"), render(
     loginProviders.specifiers,

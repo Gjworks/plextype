@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { consumeRateLimit } from "@/core/utils/auth/rateLimit";
 import { verify } from "@/core/utils/auth/jwtAuth";
 import { log, runWithLogContext } from "@/core/utils/log/logger";
+import { can } from "@/core/utils/permission/can";
 import { readBearerToken, verifyApiToken } from "@/modules/user/actions/apiToken.query";
 import {
   ActionError, INTERNAL_ERROR_MESSAGE, authorize, clientIpFrom, rateLimitSubject, toPlainInput, validateInput,
@@ -26,7 +27,7 @@ export type ApiContext<I, P> = {
 export type ApiConfig<S extends z.ZodType | undefined, R, P> = {
   // "<모듈>.<동작>" 형식. 요청 제한의 키와 오류 기록의 이름으로 쓴다.
   name: string;
-  // 생략하면 member. { token: "<scope>" }는 회원이 발급한 API 토큰 중 그 scope를 가진 것만 받는다.
+  // 생략하면 member. { permission: "<key>" }는 그 기능 권한을 받은 회원만, { token: "<scope>" }는 회원이 발급한 API 토큰 중 그 scope를 가진 것만 받는다.
   auth?: AuthRule | { token: string };
   // GET·HEAD·DELETE는 쿼리 문자열을, 그 밖의 메서드는 본문(JSON 또는 폼)을 검증한다.
   input?: S;
@@ -83,13 +84,13 @@ export function defineApi<S extends z.ZodType | undefined = undefined, R = unkno
       let viewer: Viewer | null = null;
       let token: ApiTokenOwner | null = null;
 
-      if (typeof auth === "object") {
+      if (typeof auth === "object" && "token" in auth) {
         const bearer = readBearerToken(request.headers.get("authorization"));
         token = bearer ? await verifyApiToken(bearer, auth.token) : null;
         if (!token) throw new ActionError("API 토큰이 없거나 권한이 부족합니다.", { status: 401, code: "UNAUTHORIZED" });
       } else {
         viewer = await viewerFrom(request);
-        authorize(auth, viewer);
+        await authorize(auth, viewer, can);
       }
 
       if (config.rateLimit) {

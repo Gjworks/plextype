@@ -32,6 +32,7 @@ function setup(state = {}) {
   const calls = [];
   const triggers = [];
   const audits = [];
+  const permission = { can: async (viewer, key) => viewer.isAdmin || (state.granted ?? []).includes(key) };
   const logger = { log: { error: () => {} }, runWithLogContext: (context, fn) => { contexts.push(context); return fn(); } };
   const contexts = [];
   const rateLimit = { consumeRateLimit: async (scope, subject) => { calls.push([scope, subject]); return { allowed: state.allowed ?? true, retryAfter: 30 }; } };
@@ -40,6 +41,7 @@ function setup(state = {}) {
     '@/core/utils/auth/rateLimit': rateLimit,
     '@/core/utils/audit/audit': { recordAudit: async entry => { audits.push(entry); } },
     '@/core/utils/log/logger': logger,
+    '@/core/utils/permission/can': permission,
     '@/core/utils/trigger/hookHub': { runGuards: async (event, payload) => state.guard?.(event, payload) ?? null },
     '@/core/utils/trigger/triggerHub': { dispatchTrigger: async (event, context) => { triggers.push([event, context]); } },
     './pipeline': pipeline,
@@ -49,6 +51,7 @@ function setup(state = {}) {
     'next/server': { NextResponse: { json: (body, init) => Response.json(body, init) } },
     '@/core/utils/auth/rateLimit': rateLimit,
     '@/core/utils/log/logger': logger,
+    '@/core/utils/permission/can': permission,
     '@/core/utils/auth/jwtAuth': { verify: async token => (token === 'valid' ? state.viewer : null) },
     '@/modules/user/actions/apiToken.query': {
       readBearerToken: header => /^Bearer\s+(\S+)$/i.exec(header || '')?.[1] ?? null,
@@ -153,6 +156,17 @@ test('audit records successful runs only, with the actor and either the input or
   ]);
   assert.equal(env.contexts[0].action, 'user.suspend');
   assert.match(env.contexts[0].requestId, /^[0-9a-f-]{36}$/);
+});
+
+test('a permission rule admits only members who were granted it, and admins', async () => {
+  const handler = async () => ({ success: true, message: 'ok' });
+  const auth = { permission: 'store.review' };
+  assert.equal((await setup().defineAction({ name: 't.review', auth, handler })()).message, '로그인이 필요합니다.');
+  assert.equal((await setup({ viewer: member }).defineAction({ name: 't.review', auth, handler })()).message, '이 기능을 사용할 권한이 없습니다.');
+  assert.equal((await setup({ viewer: member, granted: ['store.review'] }).defineAction({ name: 't.review', auth, handler })()).success, true);
+  assert.equal((await setup({ viewer: admin }).defineAction({ name: 't.review', auth, handler })()).success, true);
+  const GET = setup({ viewer: member }).defineApi({ name: 't.review', auth, handler: async () => 1 });
+  assert.equal((await GET(request('http://x/api', { cookie: 'valid' }))).status, 403);
 });
 
 test('an API wraps data, reads query or JSON by method, and maps failures to status codes', async () => {

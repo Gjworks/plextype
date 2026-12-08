@@ -364,6 +364,7 @@ test("domain menu contributions keep existing settings/content navigation and wo
       "/admin/settings/upload",
       "/admin/settings/notification",
       "/admin/settings/mail",
+      "/admin/settings/extensions",
     ],
   );
   const withoutAdmin = buildExtensionRegistry({ modules: domains }).adminMenus;

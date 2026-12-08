@@ -158,7 +158,7 @@ test('packages with a registry file are listed for registration, and the list fo
 });
 
 test('packages with a triggers, login providers or social providers file are listed for the server, apart from the registry list', async t => {
-  const withTriggers = buildPackage('0.3.0', { 'index.ts': 'export {};\n', 'triggers.ts': 'export default {};\n', 'hooks.ts': 'export default {};\n', 'loginProviders.tsx': 'export default () => [];\n', 'socialProviders.ts': 'export default [];\n' });
+  const withTriggers = buildPackage('0.3.0', { 'index.ts': 'export {};\n', 'triggers.ts': 'export default {};\n', 'hooks.ts': 'export default {};\n', 'permissions.ts': 'export default [];\n', 'settings.ts': 'export default [];\n', 'loginProviders.tsx': 'export default () => [];\n', 'socialProviders.ts': 'export default [];\n' });
   const { root, storeUrl, read } = await setup(t, withTriggers);
   await lib.connectStore(root, storeUrl, TOKEN);
   // registry 파일이 없으므로 관리자 메뉴·스킨 목록에는 들어가지 않는다.
@@ -170,6 +170,8 @@ test('packages with a triggers, login providers or social providers file are lis
   const hooks = await read('src/packages/installedHooks.ts');
   assert.match(hooks, /import package0 from "\.\/demo\/hooks";/);
   assert.match(hooks, /installedHooks: HookRegistration\[\] = \[package0\];/);
+  assert.match(await read('src/packages/installedPermissions.ts'), /import package0 from "\.\/demo\/permissions";\n\nexport const installedPermissions: PermissionDefinition\[\]\[\] = \[package0\];/);
+  assert.match(await read('src/packages/installedSettings.ts'), /import package0 from "\.\/demo\/settings";\n\nexport const installedSettings: SettingsDefinition\[\]\[\] = \[package0\];/);
   const providers = await read('src/packages/installedLoginProviders.ts');
   assert.match(providers, /import package0 from "\.\/demo\/loginProviders";/);
   assert.match(providers, /installedLoginProviders: LoginProviderSource\[\] = \[package0\];/);
@@ -186,6 +188,8 @@ test('packages with a triggers, login providers or social providers file are lis
   await lib.discardAdoptedPackage(root, 'demo');
   assert.match(await read('src/packages/installedTriggers.ts'), /installedTriggers: PackageTriggers\[\] = \[\];/);
   assert.match(await read('src/packages/installedHooks.ts'), /installedHooks: HookRegistration\[\] = \[\];/);
+  assert.match(await read('src/packages/installedPermissions.ts'), /installedPermissions: PermissionDefinition\[\]\[\] = \[\];/);
+  assert.match(await read('src/packages/installedSettings.ts'), /installedSettings: SettingsDefinition\[\]\[\] = \[\];/);
   assert.match(await read('src/packages/installedLoginProviders.ts'), /installedLoginProviders: LoginProviderSource\[\] = \[\];/);
   assert.match(await read('src/packages/installedSocialProviders.ts'), /installedSocialProviders: ProviderDefinition\[\]\[\] = \[\];/);
 });

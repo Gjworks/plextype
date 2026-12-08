@@ -54,6 +54,14 @@
         "./src/extensions/hooks.ts",
         "./src/core/registry/defaultHooks.ts"
       ],
+      "@extensions/permissions": [
+        "./src/extensions/permissions.ts",
+        "./src/core/registry/defaultPermissions.ts"
+      ],
+      "@extensions/settings": [
+        "./src/extensions/settings.ts",
+        "./src/core/registry/defaultSettings.ts"
+      ],
       "@extensions/postCapabilities": [
         "./src/extensions/postCapabilities.ts",
         "./src/core/registry/defaultPostCapabilities.ts"

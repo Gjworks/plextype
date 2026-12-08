@@ -161,7 +161,7 @@ export const GET = defineApi({
 });
 ```
 
-- `auth`는 `guest`(누구나), `member`(로그인한 회원), `admin`(관리자)이고 생략하면 `member`입니다. `defineApi`는 `{ token: "<scope>" }`로 회원이 발급한 API 토큰도 받습니다.
+- `auth`는 `guest`(누구나), `member`(로그인한 회원), `admin`(관리자), `{ permission: "<key>" }`(그 기능 권한을 받은 회원)이고 생략하면 `member`입니다. `defineApi`는 `{ token: "<scope>" }`로 회원이 발급한 API 토큰도 받습니다.
 - 입력은 `FormData`와 객체를 모두 받습니다. `FormData`의 값은 문자열이므로 숫자와 불리언은 `z.coerce`로 받습니다.
 - 사용자에게 보여줄 실패는 `ActionError`로 던집니다. 그 밖의 예외는 서버 로그에만 남고 응답에는 고정 문구가 나갑니다.
 - `defineApi`의 응답은 성공이면 `{ success: true, type: "success", message: "", data }`, 실패면 `{ success: false, type: "error", code, message, data: null }`입니다. 상태 코드는 인증 없음 401, 권한 없음 403, 입력 오류 422(`fieldErrors` 포함), 요청 제한 429(`Retry-After` 헤더), 내부 오류 500입니다.
@@ -208,6 +208,61 @@ export default defineHooks({
 - 트리거는 응답을 기다리게 하지 않고 실행하며 실패해도 원래 동작에 영향을 주지 않습니다.
 - 자기 이벤트를 내려면 `runGuards`·`applyFilters`(`src/core/utils/trigger/hookHub.ts`)와 `dispatchTrigger`(`src/core/utils/trigger/triggerHub.ts`)를 부릅니다. 타입은 `GuardEvents`·`FilterEvents`를 선언 병합으로 넓혀 붙입니다.
 - Store 패키지는 루트의 `hooks.ts`와 `triggers.ts`가 설치와 함께 연결됩니다.
+
+### 기능 권한과 설정 선언하기
+
+관리자가 아닌 회원에게 특정 기능만 맡기려면 권한을 선언합니다. 선언한 권한은 관리자의 `회원 설정 > 기능 권한`에 나타나고, 거기서 회원 그룹에 맡깁니다.
+
+```ts
+// src/extensions/permissions.ts
+import { definePermissions } from "@/core/utils/permission/define";
+
+export default definePermissions([
+  { key: "store.review", label: "상품 심사", description: "등록된 상품을 승인하거나 반려합니다." },
+]);
+```
+
+```ts
+// 액션과 API: 권한을 받은 회원과 관리자만 통과한다
+export const approveProductAction = defineAction({ name: "store.product.approve", auth: { permission: "store.review" }, /* ... */ });
+
+// 그 밖의 서버 코드
+import { can } from "@/core/utils/permission/can";
+if (!await can(viewer, "store.review")) return null;
+```
+
+- 관리자는 모든 권한을 가집니다. 대상을 고르지 않은 권한은 관리자만 쓸 수 있습니다.
+- `key`는 부여 내용이 저장되는 이름이므로 한 번 정한 뒤에는 바꾸지 않습니다.
+- 게시판의 목록·읽기·쓰기·댓글 권한은 게시판 설정에서 따로 다룹니다. 두 권한은 `Permission` 테이블을 함께 쓰며 기능 권한은 `moduleType`이 `capability`입니다.
+
+기능의 설정은 선언만 하면 관리자의 `Settings > 확장 설정`에 입력 칸이 생깁니다. 값은 `AppSetting`에 `<group>.<필드 이름>` 키로 저장됩니다.
+
+```ts
+// src/extensions/store/settings.ts
+import { defineSettings } from "@/core/utils/settings/define";
+
+export const storeSettings = defineSettings({
+  group: "store",
+  label: "Store",
+  fields: {
+    reviewRequired: { type: "boolean", default: true, label: "심사 후 공개" },
+    feeRate: { type: "number", default: 10, min: 0, max: 100, label: "수수료(%)" },
+    payout: { type: "select", default: "manual", label: "정산 방식", options: [{ value: "manual", label: "수동" }, { value: "auto", label: "자동" }] },
+  },
+});
+
+// src/extensions/settings.ts: 화면에 보일 묶음을 모은다
+import { storeSettings } from "./store/settings";
+export default [storeSettings];
+
+// 값 읽기: 선언한 타입으로 돌아오고, 저장된 적 없는 필드는 기본값이다
+import { getSettings } from "@/core/utils/settings/store";
+const { feeRate } = await getSettings(storeSettings);
+```
+
+- 필드 종류는 `string`, `number`, `boolean`, `select`입니다. 저장된 값이 선언과 맞지 않으면 기본값을 씁니다.
+- 값은 평문으로 저장됩니다. 비밀번호·API 키는 이 방식으로 선언하지 않고 `encryptSecret`(`src/core/utils/crypto/secret`)으로 암호화해 따로 저장합니다.
+- Store 패키지는 루트의 `permissions.ts`와 `settings.ts`가 설치와 함께 연결됩니다.
 
 ### 로그와 감사 로그
 
@@ -371,7 +426,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
-node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs
+node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs scripts/permission-settings.test.mjs
 ```
 
 ## 더 읽을 문서

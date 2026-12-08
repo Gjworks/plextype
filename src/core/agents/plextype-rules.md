@@ -54,6 +54,8 @@
 - 프로젝트별 proxy 확장: `src/extensions/proxy.ts`
 - 프로젝트별 trigger 등록: `src/extensions/triggerRegistry.ts`
 - 프로젝트별 guard·filter 등록: `src/extensions/hooks.ts`
+- 기능 권한 선언: `src/extensions/permissions.ts` (`definePermissions`). 관리자가 아닌 회원에게 맡길 기능은 `isAdmin` 검사 대신 `auth: { permission }` 또는 `can()`으로 확인한다.
+- 기능 설정 선언: 기능 폴더의 `settings.ts`(`defineSettings`)에 두고 `src/extensions/settings.ts`에서 모은다. 설정마다 저장 액션과 관리자 폼을 새로 만들지 않는다.
 - 게시판 기능 선언: 해당 게시판 확장의 `capabilities.ts`, 공통 `src/extensions/postCapabilities.ts`에서는 조립만 수행
 - Store에 올릴 패키지 개발: `src/packages/[모듈 ID]/` (규칙은 패키지 만들기 문서)
 - Store에 올릴 패키지의 회원용 화면: 기능 패키지와 나눈 화면 패키지 `src/packages/[모듈 ID]-screens/`. 기능 패키지에는 로직·DB·API·관리자 화면만 둔다.

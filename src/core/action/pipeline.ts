@@ -11,7 +11,8 @@ export type Viewer = {
 };
 
 // guest는 누구나, member는 로그인한 회원, admin은 관리자만 통과한다.
-export type AuthRule = "guest" | "member" | "admin";
+// { permission }은 그 기능 권한(src/core/utils/permission)을 받은 회원과 관리자만 통과한다.
+export type AuthRule = "guest" | "member" | "admin" | { permission: string };
 
 export type RateLimitRule = {
   // window초 동안 허용하는 횟수.
@@ -57,10 +58,14 @@ export function toPlainInput(input: unknown): unknown {
   return plain;
 }
 
-export function authorize(rule: AuthRule, viewer: Viewer | null) {
+// hasPermission은 기능 권한을 조회하는 함수다. 이 파일이 DB에 닿지 않도록 부르는 쪽이 넘긴다.
+export async function authorize(rule: AuthRule, viewer: Viewer | null, hasPermission: (viewer: Viewer, key: string) => Promise<boolean>) {
   if (rule === "guest") return;
   if (!viewer?.id) throw new ActionError("로그인이 필요합니다.", { status: 401, code: "UNAUTHORIZED" });
   if (rule === "admin" && !viewer.isAdmin) throw new ActionError("관리자 권한이 필요합니다.", { status: 403, code: "FORBIDDEN" });
+  if (typeof rule === "object" && !await hasPermission(viewer, rule.permission)) {
+    throw new ActionError("이 기능을 사용할 권한이 없습니다.", { status: 403, code: "FORBIDDEN" });
+  }
 }
 
 // 스키마가 없으면 입력을 그대로 돌려준다. 실패하면 필드별 첫 오류를 담아 던진다.
