@@ -14,6 +14,7 @@
 //   npm run plextype -- core                        Plextype 코어를 Store의 새 배포본으로 올리기 (바뀔 내용을 보여 주고 묻는다.
 //                                                   --yes는 묻지 않고 고친 파일을 둔 채 적용, --yes --overwrite는 묻지 않고 충돌하는 파일을 새 버전으로 덮어씀,
 //                                                   --install은 이어서 npm install과 DB 적용까지 실행)
+//   npm run plextype -- verify                      코어 파일이 Store가 서명한 지금 버전과 같은지 확인 (잠금 파일까지 고친 경우를 찾아낸다)
 //   npm run plextype -- agents                      프로젝트 루트의 AGENTS.md를 만들거나, 그 안의 Plextype 규칙 구역을 지금 코어의 내용으로 갱신
 //   npm run plextype -- keys                        서명 검증 키 다시 받기
 //   npm run plextype -- disconnect                  연결 해제
@@ -241,6 +242,15 @@ const commands = {
     }
     console.log(`\n다음 할 일\n${core.coreUpdateNextSteps(result, { finished }).map((step) => `  - ${step}`).join('\n')}`);
   },
+  async verify() {
+    await requireConnection();
+    const { version, authentic } = await core.verifyCoreLock(root);
+    if (!authentic) throw new lib.InstallerError(`코어 잠금 파일(src/core/plextype.lock.json)이 Store가 서명한 Plextype ${version}의 것과 다릅니다. 코어 파일이 잠금과 함께 고쳐졌을 수 있습니다.`);
+    const { checkCoreLock, describeViolations } = await import('./core-lock.mjs');
+    const violations = checkCoreLock(root) ?? [];
+    if (violations.length) throw new lib.InstallerError(describeViolations(violations));
+    console.log(`코어 파일이 Store가 서명한 Plextype ${version}과 같습니다.`);
+  },
   async agents() {
     const rules = await agents.readAgentsRules(root);
     if (rules === null) throw new lib.InstallerError(`이 코어에는 공통 규칙 파일(${agents.AGENTS_RULES_FILE})이 없습니다. 코어를 먼저 올려주세요.`);
@@ -258,7 +268,7 @@ const commands = {
 };
 
 if (!command || !commands[command]) {
-  console.log('사용법: npm run plextype -- <connect|status|list|install|migrate|core|agents|remove|adopt|reference|mark|discard|keys|disconnect>');
+  console.log('사용법: npm run plextype -- <connect|status|list|install|migrate|core|verify|agents|remove|adopt|reference|mark|discard|keys|disconnect>');
   process.exit(command ? 1 : 0);
 }
 

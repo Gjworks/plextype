@@ -170,6 +170,13 @@ npm run plextype -- status | keys | disconnect
   확장 패키지의 npm 라이브러리는 제3자가 정한 것이라 넣지 않지만, 코어의 `package.json`은 Store가 서명한 공식 배포본의 것이라 실행합니다.
 - **하지 않는 것**: 개발 서버 다시 시작, 빌드 확인, 운영 DB 적용.
 
+### 코어 잠금과 직접 고친 파일
+
+코어 파일은 `src/core/plextype.lock.json`으로 잠겨 있습니다(루트 `README.md`의 "코어 잠금"). 잠금 파일은 배포본에 든 코어 파일이라 업데이트와 함께 새 버전의 것으로 바뀝니다.
+
+- 충돌에서 `keep`을 고르거나 직접 고친 파일이 그대로 남으면, 적용 뒤의 잠금 검사(`npm run core:check`)가 그 파일을 알립니다. 고친 내용을 확장으로 옮기고 파일을 새 버전의 것으로 되돌려야 개발 서버와 빌드가 다시 됩니다.
+- `npm run plextype -- verify`(`verifyCoreLock`)는 프로젝트의 잠금 파일이 Store가 서명한 지금 버전의 것과 같은지 확인한 뒤 잠금 검사를 실행합니다.
+
 ### AGENTS.md
 
 `lib/agentsFile.ts`가 프로젝트 루트의 `AGENTS.md`에 Plextype의 공통 규칙을 넣고 최신으로 유지합니다. 코어 업데이트를 적용할 때와

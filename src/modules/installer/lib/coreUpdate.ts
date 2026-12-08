@@ -150,6 +150,25 @@ export async function fetchCoreReleases(storeUrl: string): Promise<CoreRelease[]
   )).sort((left, right) => compareVersions(right.version, left.version));
 }
 
+// 코어 잠금 파일. 만들고 검사하는 쪽은 scripts/core-lock.mjs다.
+const CORE_LOCK_FILE = "src/core/plextype.lock.json";
+
+// 프로젝트의 코어 잠금 파일이 Store가 서명한 지금 버전의 것과 같은지 확인한다. 같으면 잠금 검사(npm run core:check)의 결과를
+// 믿을 수 있다. 잠금 파일은 코어 파일과 함께 고칠 수 있으므로, 서명된 목록과 견주는 이 확인이 그 경우를 찾아낸다.
+export async function verifyCoreLock(root: string): Promise<{ version: string; authentic: boolean }> {
+  if (await isCoreSource(root)) throw new InstallerError("이 저장소는 코어의 원본이라 잠금을 확인하지 않습니다.");
+  const connection = await readConnection(root);
+  if (!connection) throw new InstallerError("먼저 Store에 연결해주세요.");
+  const version = await readPlatformVersion(root);
+  const releases = await fetchCoreReleases(connection.storeUrl);
+  if (!releases.some((release) => release.version === version)) throw new InstallerError(`Store에 Plextype ${version}의 배포본이 없어 확인할 수 없습니다.`);
+  const metadata = await downloadCoreMetadata(connection.storeUrl, connection.token, version, connection.keys);
+  const signed = metadata.manifest.files.find((file) => file.path === CORE_LOCK_FILE);
+  if (!signed) throw new InstallerError(`Plextype ${version}의 배포본에는 코어 잠금 파일이 없습니다. 코어를 먼저 올려주세요.`);
+  const local = await fs.readFile(path.join(root, CORE_LOCK_FILE)).catch(() => null);
+  return { version, authentic: local !== null && sha256(local) === signed.sha256 };
+}
+
 // 코어를 직접 고쳐 배포하는 원본 저장소인지. 원본은 배포본을 만드는 쪽이라 받지 않는다.
 export const isCoreSource = (root: string) => fs.access(path.join(root, SOURCE_MARKER)).then(() => true, () => false);
 

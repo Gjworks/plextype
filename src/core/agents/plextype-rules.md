@@ -25,13 +25,15 @@
 
 ## Plextype 코어 보호
 
-- `src/core`, `src/modules`와 기본 모듈 라우트는 Plextype 코어 영역이다. 단, `src/app/(modules)` 안에도 확장 소유의 생성된 연결 파일이 있을 수 있으므로 `routes.json`에서 소유권을 먼저 확인한다.
-- 코어 파일을 직접 수정하기 전에 `extensions`, trigger, registry, capability, action wrapper로 해결 가능한지 먼저 검토한다.
-- 코어 동작을 막거나(guard) 저장할 값을 바꾸는(filter) 요구는 `src/extensions/hooks.ts`에 `defineHooks()`로 등록한다. 필요한 이벤트가 없으면 코어 액션의 로직을 고치지 말고 그 지점에 `runGuards`·`applyFilters` 호출만 더한다.
+- 코어 파일은 이 프로젝트에서 고치지 않는다. 배포판의 파일은 `src/core/plextype.lock.json`으로 잠겨 있고, 고치거나 지우거나 코어 폴더에 파일을 추가하면 `npm run dev`, `npm run build`, 커밋이 실패한다(`npm run core:check`).
+- 잠금 파일, `scripts/core-lock.mjs`, `.githooks/`, `.claude/settings.json`의 검사를 고치거나 끄거나 우회하지 않는다. 검사가 실패하면 변경을 되돌린다.
+- `src/core`, `src/modules`, `src/layouts`, `src/widgets`와 기본 모듈 라우트, 루트의 설정 파일과 `scripts/`는 Plextype 코어 영역이다. 단, `src/app/(modules)` 안에도 확장 소유의 생성된 연결 파일이 있을 수 있으므로 `routes.json`에서 소유권을 먼저 확인한다.
+- 요구는 `extensions`, guard·filter, trigger, registry, capability, action wrapper로 해결한다.
+- 코어 동작을 막거나(guard) 저장할 값을 바꾸는(filter) 요구는 `src/extensions/hooks.ts`에 `defineHooks()`로 등록한다.
 - 프로젝트별 화면, 기능, 라우트 구현, API, 스킨, 레이아웃은 해당 `src/extensions` 기능 폴더 안에 작성한다. `src/app`의 확장 연결 파일에는 비즈니스 로직을 넣지 않는다.
 - `src/modules/posts`와 `src/extensions/posts`, `src/modules/user`와 `src/extensions/user`는 합치지 않는다. 확장은 코어에 없는 기능을 추가하거나 기존 동작·화면을 오버라이딩한다.
-- 코어를 수정해야만 하는 경우에는 수정 이유와 업데이트 충돌 가능성을 먼저 설명한다.
-- 코어 파일을 수정했다면 어떤 upstream 업데이트와 충돌할 수 있는지 함께 기록한다.
+- 필요한 확장 지점(이벤트, registry 항목, 설정)이 코어에 없으면 코어를 고치지 않고 작업을 멈춘 뒤, 무엇이 없어서 못 하는지와 Plextype 원본 저장소에 요청할 내용을 사용자에게 알린다.
+- 루트 `package.json`은 `name`과 `version`만 프로젝트의 값이다. 패키지와 npm 스크립트를 추가하지 않는다.
 - 단순 사이트 커스텀, 전용 서비스, 전용 스토어, 전용 관리자 화면은 코어가 아니라 extension으로 둔다.
 - 배포판에 포함하지 않을 프로젝트 전용 기능의 원본은 `src/extensions`에 둔다. 여러 기능이 함께 쓰는 공통 UI와 등록 장치는 공유 위치를 유지한다.
 
@@ -95,11 +97,10 @@
 
 ## 피해야 할 작업 위치
 
-- `src/core`: 공통 컴포넌트, registry, trigger, utility 코어 영역
-- `src/modules`: 회원, 게시판, 인증 등 기본 모듈 영역
-- `src/app`의 기본 모듈 라우트: 코어 흐름을 유지한다. 확장 소유 연결 파일은 `routes.json`과 동기화 명령으로 관리한다.
+- `src/core`, `src/modules`, `src/layouts`, `src/widgets`: 코어 영역. 고칠 수 없다.
+- `src/app`의 기본 모듈 라우트: 고칠 수 없다. 확장 소유 연결 파일은 `routes.json`과 동기화 명령으로 관리한다.
 - `prisma/schema.prisma`: 직접 수정하지 않고 해당 기능의 `prisma/schema.prisma` 또는 `prisma/schema/*.prisma`를 사용한다.
-- `src/app/globals.css`: 전역 리셋이나 typography 변경은 영향 범위가 크므로 먼저 extension style로 가능한지 확인한다.
+- `src/app/globals.css`: 코어 파일이다. 스타일은 `src/extensions/styles/style.css`에 둔다.
 - `src/packages`의 설치된 패키지(`plextype.package.json`이 있는 폴더)와 `src/packages/index.ts`: 쉬운 설치가 관리하며 업데이트할 때 통째로 바뀐다. 고치려면 같은 key로 `src/extensions`에 등록하거나 쉬운 설치의 `내 확장으로 가져오기`를 쓴다. 화면을 고치려는 것이면 기능 패키지가 아니라 화면 패키지를 가져온다. 기능 패키지를 가져오면 로직의 업데이트를 받지 못한다.
 - 패키지의 안쪽 파일(`@/packages/[모듈 ID]/actions/...` 등): 패키지 밖에서는 `@/packages/[모듈 ID]`(`index.ts`)가 내보내는 것만 가져온다. 안쪽 구조는 버전마다 바뀔 수 있다.
 - `.plextype/`: 쉬운 설치의 Store 토큰과 백업이 들어 있다. 읽거나 커밋하지 않는다.
@@ -181,7 +182,7 @@
 
 - 같은 기능이 이미 `src/core`, `src/modules`, `src/extensions`에 있는지 검색한다.
 - 공통 컴포넌트로 해결 가능한지 확인한다.
-- 새 기능이 코어 기능인지 프로젝트 전용 기능인지 먼저 구분한다.
+- 구현할 위치가 `src/extensions`(또는 Store 패키지의 `src/packages/[모듈 ID]`) 안인지 확인한다.
 - 독립 기능인지 코어 모듈의 확장·스킨인지 구분하고, 해당 기능 폴더의 소유권과 다른 확장 의존성을 확인한다.
 - DB가 필요한 경우 Prisma extension schema 조각으로 가능한지 검토한다.
 - 웹 UI와 관리자 UI, 모바일 API가 함께 영향을 받는지 확인한다.

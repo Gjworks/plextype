@@ -438,6 +438,29 @@ src/extensions/<기능>/prisma/          확장
 
 `prepare-plextype.mjs`는 `src/extensions`가 남아 있으면 중단하므로 원본 체크아웃에서는 실행되지 않습니다.
 
+## 코어 잠금
+
+배포판을 받은 프로젝트는 코어 파일을 고칠 수 없습니다. 코어를 고친 프로젝트는 코어 업데이트 때마다 충돌하고, 같은 버전인데도 프로젝트마다 동작이 달라지기 때문입니다.
+
+배포판에는 코어 파일의 SHA-256 목록인 `src/core/plextype.lock.json`이 들어 있고, `scripts/core-lock.mjs`가 프로젝트의 파일을 이 목록과 견줍니다.
+
+| 검사하는 때 | 연결된 곳 | 어긋나면 |
+|---|---|---|
+| `npm run dev` | `predev` | 개발 서버가 뜨지 않음 |
+| `npm run build` | `prebuild` | 빌드 실패 |
+| `git commit` | `.githooks/pre-commit`(`npm install`의 `prepare`가 등록) | 커밋 실패 |
+| Claude Code의 파일 편집 | `.claude/settings.json`의 hook | 코어 경로의 편집을 실행 전에 막고, 명령 실행 뒤에도 검사 |
+| 직접 실행 | `npm run core:check` | 어긋난 파일 목록을 출력 |
+
+- **코어로 보는 것**: 배포판에 든 모든 파일의 수정과 삭제, 그리고 `src/core`, `src/modules`, `src/layouts`, `src/widgets`에 추가한 파일.
+- **프로젝트의 것**: `src/extensions`, `src/app/(extensions)`, `src/app/(pages)`, `src/packages`, `public`, `README.md`, `.gitignore`, 루트 `package.json`의 `name`과 `version`, 확장이 넘겨받은 라우트 연결 파일(`npm run extensions:sync`가 만든 것).
+- **코어가 바뀌는 길**: 코어 업데이트뿐입니다. 잠금 파일이 코어 파일과 함께 들어옵니다.
+- **잠금 파일까지 고친 경우**: `npm run plextype -- verify`가 잠금 파일을 Store가 서명한 지금 버전의 것과 견주어 찾아냅니다. Store에 연결되어 있어야 합니다.
+- **원본 저장소**(`.github/workflows/sync-to-plextype.yml`이 있는 곳)는 코어를 만드는 곳이라 검사하지 않습니다. 잠금 파일은 릴리스 워크플로가 `node scripts/core-lock.mjs --write`로 만들며 원본에는 없습니다.
+- 잠금이 생기기 전에 코어를 고쳐 둔 프로젝트는 이 버전을 받은 뒤 검사가 실패합니다. 고친 내용을 `src/extensions`로 옮기고 파일을 배포판의 것으로 되돌립니다.
+
+이 검사는 프로젝트의 사람과 AI 에이전트가 코어를 고치는 것을 막고 알리는 장치입니다. 저장소를 가진 사람이 검사 자체를 지우는 것까지 막지는 못하며, 그 경우는 Store의 서명 대조와 코어 업데이트의 충돌로 드러납니다.
+
 ## 코어 업데이트 받기
 
 방법은 둘이고, 프로젝트마다 하나로 정합니다.
@@ -458,7 +481,7 @@ npm run prisma:generate
 
 `tagOpt --no-tags`는 Plextype의 릴리스 태그가 프로젝트 태그와 섞이지 않게 합니다. 받은 코어의 버전은 `src/core/plextype.json`에서 확인합니다. 이 설정 전에 받아 둔 Plextype 태그(`v0.5.0` 이후)가 남아 있으면 앱 버전이 같은 번호에 도달할 때 태그 생성이 실패하므로, 받아 둔 태그를 `git tag -d <태그>`로 지웁니다. 앱 버전을 높은 번호에서 시작하는 것으로는 피할 수 없습니다: Plextype의 버전도 계속 올라갑니다.
 
-병합 뒤 새 마이그레이션이 있으면 개발 DB에는 `npm run migrate:dev`, 운영 DB에는 배포 과정의 `prisma migrate deploy`로 적용합니다. 코어 파일을 직접 고친 프로젝트는 이 병합에서 충돌이 나므로 변경은 확장에 둡니다.
+병합 뒤 새 마이그레이션이 있으면 개발 DB에는 `npm run migrate:dev`, 운영 DB에는 배포 과정의 `prisma migrate deploy`로 적용합니다. 코어 파일은 잠겨 있어 프로젝트에서 고칠 수 없으므로("코어 잠금") 변경은 확장에 둡니다.
 
 ## 검증
 
@@ -466,6 +489,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
+node --test scripts/core-lock.test.mjs
 node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs scripts/permission-settings.test.mjs scripts/job.test.mjs
 ```
 

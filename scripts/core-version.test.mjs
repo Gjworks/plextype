@@ -92,7 +92,7 @@ test('setAppName rewrites only the top-level name, and never in the source repos
 
 // Dockerfile이 루트 package.json만 복사해 설치하면 workspace 패키지가 빠진다. 빌드 전에 그 상태를 찾아 설치한다.
 test('prebuild finds extension packages that were not installed', t => {
-  assert.equal(read('package.json').scripts.prebuild, 'node scripts/check-workspace-deps.mjs');
+  assert.equal(read('package.json').scripts.prebuild, 'node scripts/core-lock.mjs && node scripts/check-workspace-deps.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plextype-deps-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   assert.deepEqual(findMissingWorkspaceDeps(dir), []);
