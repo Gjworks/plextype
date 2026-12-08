@@ -10,6 +10,8 @@
   트리거 허브(`src/core/utils/trigger/triggerHub.ts`)가 이 목록을 읽어 코어 이벤트 뒤에 패키지의 핸들러를 실행합니다.
 - `installedHooks.ts`: 설치된 패키지 가운데 `hooks.ts`를 가진 것의 guard·filter 목록. 설치·제거 때마다 다시 만듭니다.
   훅 허브(`src/core/utils/trigger/hookHub.ts`)가 이 목록을 읽어 코어 동작 전에 패키지의 검사와 값 변환을 실행합니다.
+- `installedJobs.ts`: 설치된 패키지 가운데 `jobs.ts`를 가진 것의 작업·예약 목록. 설치·제거 때마다 다시 만듭니다.
+  작업 실행기(`src/core/utils/job/start.ts`)가 서버가 뜰 때 이 목록을 읽으므로, 설치·제거한 뒤 서버를 다시 시작해야 반영됩니다.
 - `installedPermissions.ts`, `installedSettings.ts`: 설치된 패키지 가운데 `permissions.ts`, `settings.ts`를 가진 것의 기능 권한·설정 선언 목록. 설치·제거 때마다 다시 만듭니다.
   관리자의 기능 권한 화면과 확장 설정 화면이 이 목록을 읽어 패키지의 권한과 설정을 보여줍니다.
 - `installedLoginProviders.ts`: 설치된 패키지 가운데 `loginProviders.ts(x)`를 가진 것의 로그인 수단 목록. 설치·제거 때마다 다시 만듭니다.

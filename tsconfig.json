@@ -54,6 +54,10 @@
         "./src/extensions/hooks.ts",
         "./src/core/registry/defaultHooks.ts"
       ],
+      "@extensions/jobs": [
+        "./src/extensions/jobs.ts",
+        "./src/core/registry/defaultJobs.ts"
+      ],
       "@extensions/permissions": [
         "./src/extensions/permissions.ts",
         "./src/core/registry/defaultPermissions.ts"

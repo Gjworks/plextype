@@ -520,6 +520,7 @@ const isOwnedAdapter = (content: string, packageId: string) => (
 // - index.ts: registry.ts(x)의 관리자 메뉴·스킨. 코어 레지스트리(coreRegistry.tsx)가 읽는다.
 // - installedTriggers.ts: triggers.ts의 트리거. 트리거 허브(triggerHub.ts)가 읽는다.
 // - installedHooks.ts: hooks.ts의 guard와 filter. 훅 허브(hookHub.ts)가 읽는다.
+// - installedJobs.ts: jobs.ts의 작업과 예약. 작업 실행기(core/utils/job/start.ts)가 읽는다.
 // - installedPermissions.ts: permissions.ts의 기능 권한 선언. 권한 판정(core/utils/permission/can.ts)이 읽는다.
 // - installedSettings.ts: settings.ts의 설정 선언. 설정 저장소(core/utils/settings/store.ts)가 읽는다.
 // - installedLoginProviders.ts: loginProviders.ts(x)의 로그인 수단. 로그인 화면(core/utils/auth/loginProviders.ts)이 읽는다.
@@ -568,6 +569,7 @@ export async function writePackageRegistry(root: string) {
   const registries = await collect("registry", ["registry.ts", "registry.tsx"]);
   const triggers = await collect("triggers", ["triggers.ts"]);
   const hooks = await collect("hooks", ["hooks.ts"]);
+  const jobs = await collect("jobs", ["jobs.ts"]);
   const permissions = await collect("permissions", ["permissions.ts"]);
   const settings = await collect("settings", ["settings.ts"]);
   const loginProviders = await collect("loginProviders", ["loginProviders.ts", "loginProviders.tsx"]);
@@ -587,6 +589,11 @@ export async function writePackageRegistry(root: string) {
     hooks.specifiers,
     'import type { HookRegistration } from "@/core/utils/trigger/hooks";',
     "export const installedHooks: HookRegistration[]",
+  ));
+  await fs.writeFile(path.join(directory, "installedJobs.ts"), render(
+    jobs.specifiers,
+    'import type { JobRegistration } from "@/core/utils/job/define";',
+    "export const installedJobs: JobRegistration[]",
   ));
   await fs.writeFile(path.join(directory, "installedPermissions.ts"), render(
     permissions.specifiers,

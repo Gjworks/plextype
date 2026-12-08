@@ -14,6 +14,7 @@ const emptyPackageLists = {
   'index.ts': ['import type { ExtensionRegistryConfig } from "@/core/registry/define";', 'export const installedPackages: ExtensionRegistryConfig[]'],
   'installedTriggers.ts': ['import type { PackageTriggers } from "@/core/utils/trigger/define";', 'export const installedTriggers: PackageTriggers[]'],
   'installedHooks.ts': ['import type { HookRegistration } from "@/core/utils/trigger/hooks";', 'export const installedHooks: HookRegistration[]'],
+  'installedJobs.ts': ['import type { JobRegistration } from "@/core/utils/job/define";', 'export const installedJobs: JobRegistration[]'],
   'installedPermissions.ts': ['import type { PermissionDefinition } from "@/core/utils/permission/define";', 'export const installedPermissions: PermissionDefinition[][]'],
   'installedSettings.ts': ['import type { SettingsDefinition } from "@/core/utils/settings/define";', 'export const installedSettings: SettingsDefinition[][]'],
   'installedLoginProviders.ts': ['import type { LoginProviderSource } from "@/core/registry/defineLoginProviders";', 'export const installedLoginProviders: LoginProviderSource[]'],

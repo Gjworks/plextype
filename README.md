@@ -107,6 +107,7 @@ src/
 ├── widgets/        여러 화면이 함께 쓰는 복합 UI
 ├── extensions/     프로젝트 전용 기능. 배포판에는 들어 있지 않다
 ├── packages/       쉬운 설치로 Store에서 받은 패키지. 설치기가 관리한다
+├── instrumentation.ts  서버가 뜰 때 백그라운드 작업 실행기를 시작한다
 └── proxy.ts        요청 출처 검사와 페이지 접근 제어. 코어 proxy에 프로젝트 확장을 연결한다
 prisma/             prisma:sync가 만드는 결과물. 직접 고치지 않는다
 scripts/            스키마·라우트 동기화, 배포판 준비, 테스트
@@ -263,6 +264,45 @@ const { feeRate } = await getSettings(storeSettings);
 - 필드 종류는 `string`, `number`, `boolean`, `select`입니다. 저장된 값이 선언과 맞지 않으면 기본값을 씁니다.
 - 값은 평문으로 저장됩니다. 비밀번호·API 키는 이 방식으로 선언하지 않고 `encryptSecret`(`src/core/utils/crypto/secret`)으로 암호화해 따로 저장합니다.
 - Store 패키지는 루트의 `permissions.ts`와 `settings.ts`가 설치와 함께 연결됩니다.
+
+### 백그라운드 작업과 예약
+
+메일·푸시 발송처럼 오래 걸리거나 실패하면 다시 해야 하는 일은 응답 안에서 하지 않고 작업으로 큐에 넣습니다. 큐는 Redis에 있고, 서버가 뜰 때 시작되는 실행기(`src/instrumentation.ts`)가 꺼내 실행합니다.
+
+```ts
+// src/extensions/store/jobs/sendReceipt.ts
+import { defineJob } from "@/core/utils/job/define";
+
+export const sendReceiptJob = defineJob<{ orderId: number }>({
+  name: "store.sendReceipt",
+  retries: 3,
+  handler: async ({ orderId }) => { /* 메일 발송 */ },
+});
+
+// src/extensions/jobs.ts: 실행기가 알아야 할 작업과 예약을 모은다
+import { defineJobs } from "@/core/utils/job/define";
+import { sendReceiptJob } from "./store/jobs/sendReceipt";
+import { closeExpiredOrdersJob } from "./store/jobs/closeExpiredOrders";
+
+export default defineJobs({
+  jobs: [sendReceiptJob],
+  schedules: [{ name: "store.closeExpiredOrders", schedule: { dailyAt: "03:00" }, job: closeExpiredOrdersJob }],
+});
+
+// 액션에서 큐에 넣기
+import { enqueueJob } from "@/core/utils/job/queue";
+await enqueueJob(sendReceiptJob, { orderId });
+await enqueueJob(sendReceiptJob, { orderId }, { delaySeconds: 600 });
+```
+
+- 작업을 만들거나 `src/extensions/jobs.ts`를 고친 뒤에는 서버를 다시 시작해야 실행기가 새 목록을 읽습니다.
+- 실패한 작업은 30초, 2분, 8분처럼 간격을 늘려 가며 `retries`번(기본 3번) 다시 실행하고, 다 쓰면 실패 보관함으로 갑니다. 관리자의 `사이트 관리 > 작업 큐`에서 다시 실행하거나 지웁니다.
+- `payload`는 JSON으로 저장되므로 ID 같은 작은 값만 넣고, 필요한 데이터는 핸들러에서 다시 조회합니다.
+- 실행 시간이 `timeoutSeconds`(기본 300초)를 넘기면 실행하던 서버가 죽은 것으로 보고 다시 실행합니다. 같은 작업이 두 번 실행되어도 결과가 같게 만듭니다.
+- 예약은 `{ dailyAt: "HH:mm" }`(한국 시간)과 `{ everySeconds: n }`을 지원합니다. 서버가 여러 대여도 한 번만 실행되며, 실행 시각은 15초까지 늦어질 수 있습니다. 서버가 꺼져 있던 동안 지나간 시각은 켜진 뒤 한 번만 실행합니다.
+- 실행기는 인스턴스마다 작업을 한 번에 하나씩 처리합니다. 작업 실행을 특정 인스턴스에만 맡기려면 나머지 인스턴스에 `JOB_WORKER=off`를 줍니다.
+- 코어는 매일 04:00에 `AUDIT_LOG_RETENTION_DAYS`(기본 365)일보다 오래된 감사 로그를 지웁니다. 0 이하로 두면 지우지 않습니다.
+- Store 패키지는 루트의 `jobs.ts`가 설치와 함께 연결됩니다.
 
 ### 로그와 감사 로그
 
@@ -426,7 +466,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
-node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs scripts/permission-settings.test.mjs
+node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs scripts/permission-settings.test.mjs scripts/job.test.mjs
 ```
 
 ## 더 읽을 문서

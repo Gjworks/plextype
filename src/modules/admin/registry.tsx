@@ -36,6 +36,7 @@ export const adminModule = defineModule({
           { label: "사이트맵", href: "/admin/site/sitemap" },
           { label: "대시보드 구성", href: "/admin/site/dashboard" },
           { label: "감사 로그", href: "/admin/site/audit" },
+          { label: "작업 큐", href: "/admin/site/jobs" },
         ],
       },
       {
@@ -60,6 +61,7 @@ export const adminModule = defineModule({
         sitemap: "SITEMAP",
         dashboard: "DASHBOARD",
         audit: "AUDIT",
+        jobs: "JOBS",
       },
       settings: {
         index: "GENERAL",

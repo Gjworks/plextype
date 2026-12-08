@@ -54,7 +54,7 @@ test('removes installed packages with their adapters and resets the package list
   assert.ok(!fs.existsSync(path.join(root, 'src/app/(modules)/auth/social-login/page.tsx')));
   assert.ok(fs.existsSync(path.join(root, 'src/app/(modules)/admin/installer/page.tsx')));
   assert.ok(fs.existsSync(path.join(root, 'src/packages/README.md')));
-  for (const [name, exported] of [['index.ts', 'installedPackages'], ['installedTriggers.ts', 'installedTriggers'], ['installedHooks.ts', 'installedHooks'], ['installedPermissions.ts', 'installedPermissions'], ['installedSettings.ts', 'installedSettings'], ['installedLoginProviders.ts', 'installedLoginProviders'], ['installedSocialProviders.ts', 'installedSocialProviders']]) {
+  for (const [name, exported] of [['index.ts', 'installedPackages'], ['installedTriggers.ts', 'installedTriggers'], ['installedHooks.ts', 'installedHooks'], ['installedJobs.ts', 'installedJobs'], ['installedPermissions.ts', 'installedPermissions'], ['installedSettings.ts', 'installedSettings'], ['installedLoginProviders.ts', 'installedLoginProviders'], ['installedSocialProviders.ts', 'installedSocialProviders']]) {
     const content = fs.readFileSync(path.join(root, 'src/packages', name), 'utf8');
     assert.match(content, new RegExp(`export const ${exported}: \\w+(\\[\\])+ = \\[\\];`));
     assert.doesNotMatch(content, /import package/);
