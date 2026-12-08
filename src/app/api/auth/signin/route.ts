@@ -6,6 +6,7 @@ import { issueLoginSession } from "@/core/utils/auth/loginSession";
 import prisma from "@/core/utils/db/prisma";
 import redisClient from "@/core/utils/redis/redis";
 import { getAuthSettingsRuntimeAction } from "@/modules/user/actions/auth-settings";
+import { dispatchTrigger } from "@/core/utils/trigger/triggerHub";
 
 
 
@@ -162,6 +163,7 @@ export async function POST(request: Request): Promise<Response> {
 
     if (!userInfo) {
       await recordLoginFailure(accountId, userIp, authSettings.loginFailLimit, failWindowSeconds, lockSeconds);
+      void dispatchTrigger("auth.signinFailed", { result: { accountId, ip: userIp } });
       return NextResponse.json(loginFailResponse, { status: 401 });
     }
 
@@ -169,6 +171,7 @@ export async function POST(request: Request): Promise<Response> {
     const isPasswordValid = await verifyPassword(password, userInfo.password);
     if (!isPasswordValid) {
       await recordLoginFailure(accountId, userIp, authSettings.loginFailLimit, failWindowSeconds, lockSeconds);
+      void dispatchTrigger("auth.signinFailed", { result: { accountId, ip: userIp } });
       return NextResponse.json(loginFailResponse, { status: 401 });
     }
 

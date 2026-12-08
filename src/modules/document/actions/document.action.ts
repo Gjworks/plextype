@@ -12,6 +12,7 @@ import { ActionState, DocumentUpsertSchema, DocumentInfo } from "./_type";
 import { validateForm } from "@utils/validation/formValidator";
 import * as documentQuery from "@/modules/document/actions/document.query";
 import {withTrigger} from "@utils/trigger/triggerWrapper";
+import { applyFilters, runGuards } from "@utils/trigger/hookHub";
 import {CommentWithChildren} from "@/modules/comment/actions/_type";
 import { nanoid } from "nanoid";
 import { getPostSkinCapability } from "@/modules/posts/actions/skinCapability";
@@ -140,6 +141,15 @@ export const saveDocument = withTrigger("document.saved",  async (mid: string, f
     const validation = validateForm(DocumentUpsertSchema, formPayload);
     if (!validation.isValid) return validation.errorResponse;
     const data = validation.data;
+
+    // 권한과 입력 검증을 통과한 요청만 확장의 guard와 filter에 넘긴다.
+    const rejection = await runGuards("document.saving", {
+      input: { id: data.id, mid, moduleId: postInfo.id, title: data.title, content: data.content, categoryId: data.categoryId, extraFieldData: data.extraFieldData },
+      viewer: loggedInfo,
+    });
+    if (rejection) return rejection;
+    if (typeof data.content === "string") data.content = await applyFilters("document.content", data.content, { mid, viewer: loggedInfo });
+
     const thumbnail = data.thumbnail || extractFirstImageFromContent(data.content) || null;
     const postSkinCapability = getPostSkinCapability(postInfo.config);
     const defaultDocumentStatus = postSkinCapability.documentStatus?.defaultStatus;

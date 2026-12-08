@@ -13,6 +13,7 @@ const GENERATED_NOTE = '// 쉬운 설치가 만드는 파일. 직접 고치지 �
 const emptyPackageLists = {
   'index.ts': ['import type { ExtensionRegistryConfig } from "@/core/registry/define";', 'export const installedPackages: ExtensionRegistryConfig[]'],
   'installedTriggers.ts': ['import type { PackageTriggers } from "@/core/utils/trigger/define";', 'export const installedTriggers: PackageTriggers[]'],
+  'installedHooks.ts': ['import type { HookRegistration } from "@/core/utils/trigger/hooks";', 'export const installedHooks: HookRegistration[]'],
   'installedLoginProviders.ts': ['import type { LoginProviderSource } from "@/core/registry/defineLoginProviders";', 'export const installedLoginProviders: LoginProviderSource[]'],
   'installedSocialProviders.ts': ['import type { ProviderDefinition } from "@/modules/user/social/providers";', 'export const installedSocialProviders: ProviderDefinition[][]'],
 };

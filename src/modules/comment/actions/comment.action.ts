@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import * as query from "./comment.query";
 import { ActionState, CommentWithChildren, CommentListResponse } from "./_type";
 import { withTrigger } from "@utils/trigger/triggerWrapper";
+import { applyFilters, runGuards } from "@utils/trigger/hookHub";
 import {nanoid} from "nanoid";
 import { upsertSettingsQuery } from "@/core/utils/settings/settings.query";
 
@@ -74,13 +75,18 @@ export const saveCommentAction = withTrigger("comment.saved", async (formData: F
 
     const id = formData.get("id") ? Number(formData.get("id")) : null;
     const documentId = Number(formData.get("documentId"));
-    const content = formData.get("content") as string;
     const parentId = formData.get("parentId") ? Number(formData.get("parentId")) : null;
     const notificationEnabledValue = formData.get("notificationEnabled");
     const notificationEnabled = notificationEnabledValue !== "false";
 
     const access = await canAccessDocumentComments(documentId);
     if (!access.allowed || !await canAccessBoard(access.document?.moduleId, "comment", loggedInfo)) return { success: false, type: "error", message: "댓글을 작성할 권한이 없습니다." };
+
+    // 권한 확인을 통과한 요청만 확장의 guard와 filter에 넘긴다. guard가 본 본문과 저장되는 본문이 같도록 guard를 먼저 실행한다.
+    const rawContent = formData.get("content") as string;
+    const rejection = await runGuards("comment.saving", { input: { id, documentId, parentId, content: rawContent }, viewer: loggedInfo });
+    if (rejection) return rejection;
+    const content = await applyFilters("comment.content", rawContent, { documentId, viewer: loggedInfo });
 
     let result;
     if (id) {
@@ -137,7 +143,7 @@ export const saveCommentAction = withTrigger("comment.saved", async (formData: F
 });
 
 // [REMOVE] 원본의 deleteComment + deleteCommentAndDecrementCount 통합
-export async function removeCommentAction(documentId: number, commentId: number, paths?: string): Promise<ActionState<null>> {
+export const removeCommentAction = withTrigger("comment.removed", async (documentId: number, commentId: number, paths?: string): Promise<ActionState<{ id: number; documentId: number; userId: number | null }>> => {
   try {
     const loggedInfo = await getLoggedInfo();
     if (!loggedInfo) return { success: false, type: "error", message: "로그인이 필요합니다." };
@@ -163,11 +169,11 @@ export async function removeCommentAction(documentId: number, commentId: number,
     await query.decrementDocumentCommentCount(documentId);
 
     if (paths) revalidatePath(paths);
-    return { success: true, message: "삭제 완료" };
+    return { success: true, message: "삭제 완료", data: { id: commentId, documentId, userId: comment.userId } };
   } catch (error) {
     return { success: false, message: "삭제 실패" };
   }
-}
+});
 
 // 참여자 조회 액션
 export async function getParticipantsAction(documentId: number): Promise<ActionState<any[]>> {

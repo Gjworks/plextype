@@ -50,6 +50,10 @@
         "./src/extensions/triggerRegistry.ts",
         "./src/core/registry/defaultTriggerRegistry.ts"
       ],
+      "@extensions/hooks": [
+        "./src/extensions/hooks.ts",
+        "./src/core/registry/defaultHooks.ts"
+      ],
       "@extensions/postCapabilities": [
         "./src/extensions/postCapabilities.ts",
         "./src/core/registry/defaultPostCapabilities.ts"

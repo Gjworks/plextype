@@ -7,6 +7,7 @@ import prisma from "@/core/utils/db/prisma";
 import redisClient from "@/core/utils/redis/redis";
 import { getAuthSettingsRuntimeAction } from "@/modules/user/actions/auth-settings";
 import { createLoginNotificationAction } from "@/modules/notification/actions/notification.action";
+import { dispatchTrigger } from "@/core/utils/trigger/triggerHub";
 
 export type LoginSessionUser = {
   id: number;
@@ -89,6 +90,9 @@ export async function issueLoginSession(response: NextResponse, user: LoginSessi
   } catch (redisError) {
     console.error("Login Redis Cache Error:", redisError);
   }
+
+  // 로그인 경로(비밀번호·QR·소셜)와 관계없이 세션이 발급되면 알린다. 응답을 기다리게 하지 않는다.
+  void dispatchTrigger("auth.signedIn", { result: { userId: user.id, accountId: user.accountId, ip: options.ip, source: options.source ?? options.notify ?? null } });
 
   if (options.notify) {
     createLoginNotificationAction({ userId: user.id, source: options.notify }).catch((error) => {

@@ -6,6 +6,7 @@ import { revokeUserSessions } from "@utils/auth/jwtAuth";
 import { verify } from "@utils/auth/jwtAuth";
 import * as query from "./user.query";
 import { dispatchTrigger } from "@utils/trigger/triggerHub";
+import { runGuards } from "@utils/trigger/hookHub";
 import { UserListParams, UserListSchema, UserInfo, LoggedParams } from "./_type";
 import {
   getAuthSettingsRuntimeAction,
@@ -97,6 +98,14 @@ export const saveUser = async (data: any, isProfileUpdate: boolean) => {
     };
   }
 
+  // 가입 조건이나 닉네임 규칙처럼 프로젝트가 더하는 검사. 중복 검사를 통과한 뒤, 비밀번호를 해시하기 전에 실행한다.
+  const rejection = await runGuards("user.saving", {
+    input: { id: data.id, accountId: data.accountId, email_address: data.email_address, nickName: data.nickName },
+    isNew: !data.id,
+    isProfileUpdate,
+  });
+  if (rejection) return { success: false, message: rejection.message, fieldErrors: rejection.fieldErrors ?? {} };
+
   let resultUser: any;
 
   // 2. 등록 / 수정 분기 로직
@@ -175,7 +184,8 @@ export const removeUser = async (userId: number) => {
   await deleteLinksByUserId(userId);
 
   // 🎯 트리거 수동 발송
-  await dispatchTrigger("user.removed", user);
+  // trigger.json의 map은 context.result를 읽는다. 회원 필드를 context에서 직접 읽던 핸들러를 위해 함께 펼쳐 넘긴다.
+  await dispatchTrigger("user.removed", { ...user, result: user });
 
   return user;
 };

@@ -30,10 +30,13 @@ const admin = { id: 1, accountId: 'admin', isAdmin: true, groups: [] };
 // 요청마다 바꿔 끼우는 상태. viewer는 로그인한 사람, allowed는 요청 제한 통과 여부다.
 function setup(state = {}) {
   const calls = [];
+  const triggers = [];
   const rateLimit = { consumeRateLimit: async (scope, subject) => { calls.push([scope, subject]); return { allowed: state.allowed ?? true, retryAfter: 30 }; } };
   const action = load('src/core/action/defineAction.ts', {
     'next/navigation': { unstable_rethrow: error => { if (error?.digest?.startsWith('NEXT_')) throw error; } },
     '@/core/utils/auth/rateLimit': rateLimit,
+    '@/core/utils/trigger/hookHub': { runGuards: async (event, payload) => state.guard?.(event, payload) ?? null },
+    '@/core/utils/trigger/triggerHub': { dispatchTrigger: async (event, context) => { triggers.push([event, context]); } },
     './pipeline': pipeline,
     './viewer': { getViewer: async () => state.viewer ?? null, getClientIp: async () => state.ip ?? null },
   });
@@ -47,7 +50,7 @@ function setup(state = {}) {
     },
     './pipeline': pipeline,
   });
-  return { ...action, ...api, calls };
+  return { ...action, ...api, calls, triggers };
 }
 
 const request = (url, init = {}) => {
@@ -111,6 +114,23 @@ test('rate limits count per member, fall back to IP for guests, and block unknow
   assert.deepEqual(guest.calls, [['action:t.a', 'ip:1.2.3.4']]);
   assert.equal((await setup().defineAction({ name: 't.a', auth: 'guest', rateLimit, handler })()).success, false);
   assert.equal((await setup({ viewer: member, allowed: false }).defineAction({ name: 't.a', rateLimit, handler })()).success, false);
+});
+
+test('a guard registered under the action name can block it, and success fires the trigger of the same name', async () => {
+  const handler = async ({ input }) => ({ success: true, message: 'ok', data: input });
+  const blocked = setup({ viewer: member, guard: (event, { input }) => (event === 't.save' && input.title === 'spam' ? { success: false, type: 'error', message: '차단되었습니다.' } : null) });
+  const action = blocked.defineAction({ name: 't.save', input: z.object({ title: z.string() }), handler });
+  assert.equal((await action({ title: 'spam' })).message, '차단되었습니다.');
+  assert.deepEqual(blocked.triggers, []);
+  assert.equal((await action({ title: 'ok' })).success, true);
+  assert.equal(blocked.triggers.length, 1);
+  assert.equal(blocked.triggers[0][0], 't.save');
+  assert.deepEqual(blocked.triggers[0][1].args, [{ title: 'ok' }]);
+  assert.equal(blocked.triggers[0][1].viewer.id, 7);
+
+  const failing = setup({ viewer: member });
+  await failing.defineAction({ name: 't.save', handler: async () => ({ success: false, message: 'no' }) })();
+  assert.deepEqual(failing.triggers, []);
 });
 
 test('an API wraps data, reads query or JSON by method, and maps failures to status codes', async () => {

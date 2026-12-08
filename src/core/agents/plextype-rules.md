@@ -27,6 +27,7 @@
 
 - `src/core`, `src/modules`와 기본 모듈 라우트는 Plextype 코어 영역이다. 단, `src/app/(modules)` 안에도 확장 소유의 생성된 연결 파일이 있을 수 있으므로 `routes.json`에서 소유권을 먼저 확인한다.
 - 코어 파일을 직접 수정하기 전에 `extensions`, trigger, registry, capability, action wrapper로 해결 가능한지 먼저 검토한다.
+- 코어 동작을 막거나(guard) 저장할 값을 바꾸는(filter) 요구는 `src/extensions/hooks.ts`에 `defineHooks()`로 등록한다. 필요한 이벤트가 없으면 코어 액션의 로직을 고치지 말고 그 지점에 `runGuards`·`applyFilters` 호출만 더한다.
 - 프로젝트별 화면, 기능, 라우트 구현, API, 스킨, 레이아웃은 해당 `src/extensions` 기능 폴더 안에 작성한다. `src/app`의 확장 연결 파일에는 비즈니스 로직을 넣지 않는다.
 - `src/modules/posts`와 `src/extensions/posts`, `src/modules/user`와 `src/extensions/user`는 합치지 않는다. 확장은 코어에 없는 기능을 추가하거나 기존 동작·화면을 오버라이딩한다.
 - 코어를 수정해야만 하는 경우에는 수정 이유와 업데이트 충돌 가능성을 먼저 설명한다.
@@ -52,6 +53,7 @@
 - 프로젝트별 스타일: `src/extensions/styles/style.css`
 - 프로젝트별 proxy 확장: `src/extensions/proxy.ts`
 - 프로젝트별 trigger 등록: `src/extensions/triggerRegistry.ts`
+- 프로젝트별 guard·filter 등록: `src/extensions/hooks.ts`
 - 게시판 기능 선언: 해당 게시판 확장의 `capabilities.ts`, 공통 `src/extensions/postCapabilities.ts`에서는 조립만 수행
 - Store에 올릴 패키지 개발: `src/packages/[모듈 ID]/` (규칙은 패키지 만들기 문서)
 - Store에 올릴 패키지의 회원용 화면: 기능 패키지와 나눈 화면 패키지 `src/packages/[모듈 ID]-screens/`. 기능 패키지에는 로직·DB·API·관리자 화면만 둔다.

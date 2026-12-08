@@ -3,6 +3,8 @@ import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import type { ActionResponse } from "@/core/types/actions";
 import { consumeRateLimit } from "@/core/utils/auth/rateLimit";
+import { runGuards } from "@/core/utils/trigger/hookHub";
+import { dispatchTrigger } from "@/core/utils/trigger/triggerHub";
 import {
   ActionError, INTERNAL_ERROR_MESSAGE, authorize, rateLimitSubject, toPlainInput, validateInput,
   type AuthRule, type RateLimitRule, type Viewer,
@@ -16,7 +18,7 @@ export type ActionContext<I> = {
 };
 
 export type ActionConfig<S extends z.ZodType | undefined, R> = {
-  // "<모듈>.<동작>" 형식(예: "comment.save"). 요청 제한의 키와 오류 기록의 이름으로 쓴다.
+  // "<모듈>.<동작>" 형식(예: "comment.save"). 요청 제한의 키, 오류 기록의 이름, guard와 트리거의 이벤트 이름으로 쓴다.
   name: string;
   // 생략하면 member. 로그인 없이 부를 수 있는 액션만 guest로 연다.
   auth?: AuthRule;
@@ -27,7 +29,8 @@ export type ActionConfig<S extends z.ZodType | undefined, R> = {
 };
 
 /**
- * 서버 액션의 공통 순서(인증 → 요청 제한 → 입력 검증 → 핸들러 → 오류 처리)를 고정한다.
+ * 서버 액션의 공통 순서(인증 → 요청 제한 → 입력 검증 → guard → 핸들러 → 트리거 → 오류 처리)를 고정한다.
+ * 액션 이름으로 등록된 guard는 { input, viewer }를 받아 실행을 막을 수 있고, 성공하면 같은 이름의 트리거가 { args: [input], result, viewer }로 실행된다.
  * 핸들러는 업무 로직만 담고 ActionResponse를 돌려준다. 사용자에게 보여줄 실패는 ActionError로 던진다.
  * "use server" 파일에서 `export const saveSomethingAction = defineAction({ ... })`으로 쓴다.
  */
@@ -48,7 +51,13 @@ export function defineAction<S extends z.ZodType | undefined = undefined, R = un
       }
 
       const input = validateInput(config.input, toPlainInput(rawInput));
-      return await config.handler({ input, viewer } as ActionContext<any>);
+      const rejection = await runGuards(config.name, { input, viewer });
+      if (rejection) return rejection;
+
+      const result = await config.handler({ input, viewer } as ActionContext<any>);
+      // 트리거는 응답을 기다리게 하지 않는다. 핸들러의 오류는 트리거 허브가 기록한다.
+      if (result?.success) void dispatchTrigger(config.name, { args: [input], result, viewer });
+      return result;
     } catch (error) {
       // redirect()와 notFound()는 예외로 동작하므로 삼키지 않고 Next.js에 넘긴다.
       unstable_rethrow(error);

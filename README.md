@@ -167,6 +167,48 @@ export const GET = defineApi({
 - `defineApi`의 응답은 성공이면 `{ success: true, type: "success", message: "", data }`, 실패면 `{ success: false, type: "error", code, message, data: null }`입니다. 상태 코드는 인증 없음 401, 권한 없음 403, 입력 오류 422(`fieldErrors` 포함), 요청 제한 429(`Retry-After` 헤더), 내부 오류 500입니다.
 - `rateLimit`은 로그인한 요청은 회원별로, 비로그인 요청은 IP별로 셉니다. Redis에 닿지 못하면 요청을 통과시키지 않고 실패로 처리합니다.
 
+### 코어 동작에 끼어들기
+
+코어 파일을 고치지 않고 코어 동작을 막거나, 저장할 값을 바꾸거나, 끝난 뒤에 일을 더합니다. 세 가지는 등록하는 곳이 다릅니다.
+
+| 종류 | 시점 | 할 수 있는 일 | 등록하는 곳 |
+|---|---|---|---|
+| guard | 실행 전 | `reject()`로 동작을 막는다 | `src/extensions/hooks.ts`의 `guards` |
+| filter | 저장 직전 | 저장할 값을 바꿔 돌려준다 | `src/extensions/hooks.ts`의 `filters` |
+| 트리거 | 성공한 뒤 | 알림 같은 부수 작업을 실행한다 | `src/extensions/triggerRegistry.ts` |
+
+```ts
+// src/extensions/hooks.ts
+import { defineHooks, reject } from "@/core/utils/trigger/hooks";
+
+export default defineHooks({
+  guards: {
+    "comment.saving": [({ input }) => {
+      if (input.content.includes("광고")) return reject("사용할 수 없는 단어가 있습니다.", { content: "사용할 수 없는 단어가 있습니다." });
+    }],
+  },
+  filters: {
+    "comment.content": [(value) => value.trim()],
+  },
+});
+```
+
+코어가 내는 이벤트는 아래와 같고, 넘기는 값의 타입은 `src/core/utils/trigger/hooks.ts`의 `GuardEvents`·`FilterEvents`에 있습니다.
+
+| 이벤트 | 종류 | 시점 |
+|---|---|---|
+| `comment.saving`, `document.saving`, `user.saving` | guard | 댓글·글·회원을 만들거나 고치기 직전. 코어의 권한 확인을 통과한 요청만 온다 |
+| `comment.content`, `document.content` | filter | 댓글·글 본문을 저장하기 직전 |
+| `comment.saved`, `comment.removed`, `document.saved`, `document.removed`, `user.saved`, `user.removed` | 트리거 | 저장·삭제에 성공한 뒤 |
+| `auth.signedIn`, `auth.signinFailed` | 트리거 | 로그인 세션을 발급한 뒤, 아이디·비밀번호 로그인이 틀린 뒤 |
+
+- `defineAction`으로 만든 액션은 따로 연결하지 않아도 액션 이름(`name`)으로 guard와 트리거를 받습니다. guard에는 `{ input, viewer }`가, 트리거에는 `{ args: [input], result, viewer }`가 넘어갑니다.
+- guard는 패키지, 프로젝트 순서로 실행하고 처음 막은 곳에서 멈춥니다. guard가 예외를 던지면 요청을 통과시키지 않고 실패로 처리합니다.
+- filter가 예외를 던지면 그 filter만 건너뜁니다. 반드시 막아야 하는 검사는 guard로 만듭니다.
+- 트리거는 응답을 기다리게 하지 않고 실행하며 실패해도 원래 동작에 영향을 주지 않습니다.
+- 자기 이벤트를 내려면 `runGuards`·`applyFilters`(`src/core/utils/trigger/hookHub.ts`)와 `dispatchTrigger`(`src/core/utils/trigger/triggerHub.ts`)를 부릅니다. 타입은 `GuardEvents`·`FilterEvents`를 선언 병합으로 넓혀 붙입니다.
+- Store 패키지는 루트의 `hooks.ts`와 `triggers.ts`가 설치와 함께 연결됩니다.
+
 ### 요청 단계 접근 제어 확장
 
 `src/proxy.ts`는 코어 proxy(`src/core/proxy/defaultProxy.ts`)에 `@extensions/proxy`를 연결합니다. 이 경로는 `src/extensions/proxy.ts`가 있으면 그 파일을, 없으면 확장이 없는 코어 기본값(`src/core/proxy/defaultProxyExtension.ts`)을 가리키므로 파일을 만들기만 하면 적용됩니다.
@@ -293,7 +335,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
-node --test scripts/define-action.test.mjs
+node --test scripts/define-action.test.mjs scripts/hooks.test.mjs
 ```
 
 ## 더 읽을 문서
