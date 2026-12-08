@@ -16,8 +16,8 @@ declare global {
     exp: number;   // JWT exp는 보통 timestamp(number)입니다
   }
 
-  // 커스텀 로거 등 전역 변수
-  var Log: any;
+  // 예전 전역 로거(src/core/utils/debug/Log.ts). 새 코드는 log(@/core/utils/log/logger)를 쓴다.
+  var Log: typeof import("@/core/utils/debug/Log").default;
 }
 
 // 💡 중요: export {}가 있어야 이 파일이 '모듈'이 아닌 '전역 선언'으로 작동합니다.
