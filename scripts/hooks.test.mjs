@@ -7,13 +7,13 @@ import ts from 'typescript';
 const source = readFileSync(new URL('../src/core/utils/trigger/hooks.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const hooks = {};
-new Function('require', 'exports', compiled)(name => { throw new Error(`Unexpected dependency: ${name}`); }, hooks);
+new Function('require', 'exports', compiled)(name => {
+  if (name === '@/core/utils/log/logger') return { log: { error: () => {} } };
+  throw new Error(`Unexpected dependency: ${name}`);
+}, hooks);
 const { applyFiltersWith, defineHooks, reject, runGuardsWith, GUARD_FAILED_MESSAGE } = hooks;
 
-const quiet = async fn => {
-  const original = console.error; console.error = () => {};
-  try { return await fn(); } finally { console.error = original; }
-};
+const quiet = fn => fn();
 
 test('guards run in registration order and the first rejection stops the rest', async () => {
   const ran = [];

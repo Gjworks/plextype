@@ -2,6 +2,7 @@
 
 import { mkdir, writeFile } from "fs/promises";
 import { revalidatePath } from "next/cache";
+import { recordAudit } from "@/core/utils/audit/audit";
 import { cookies } from "next/headers";
 import path from "path";
 import { getUserSessionAction } from "@/modules/user/actions/user.action";
@@ -1060,6 +1061,7 @@ export const updateSiteSettingsAdminAction = async (
     }
 
     await upsertSettingsQuery(toSettingSeeds(nextSettings));
+    await recordAudit({ action: "settings.update", targetType: "settings", targetId: "site", summary: "사이트 기본정보 변경" });
     await writeSiteSettingsCache(nextSettings);
     const cookieStore = await cookies();
     cookieStore.set("pending-admin-layout", nextSettings.adminLayout, {
@@ -1126,6 +1128,7 @@ export const updateSeoSettingsAdminAction = async (
 
   try {
     await upsertSettingsQuery(toSeoSettingSeeds(validation.data));
+    await recordAudit({ action: "settings.update", targetType: "settings", targetId: "seo", summary: "SEO 설정 변경" });
     await writeSeoSettingsCache(validation.data);
 
     return {
@@ -1174,6 +1177,7 @@ export const updateSearchSettingsAdminAction = async (
 
   try {
     await upsertSettingsQuery(toSearchSettingSeeds(validation.data));
+    await recordAudit({ action: "settings.update", targetType: "settings", targetId: "search", summary: "검색 설정 변경" });
     await writeSearchSettingsCache(validation.data);
 
     return {

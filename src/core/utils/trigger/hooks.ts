@@ -1,8 +1,9 @@
 // 코어 동작이 실행되기 전에 끼어드는 두 가지 훅의 형식과 실행 규칙. 실행된 뒤의 일은 트리거(define.ts)가 맡는다.
 // - guard: 동작을 막는다. reject()를 돌려주면 그 문구로 실패한다.
 // - filter: 저장할 값을 바꾼다. 돌려준 값이 다음 filter와 저장 로직으로 넘어간다.
-// 요청·DB에 닿지 않아 단독으로 테스트한다. 등록된 훅을 읽어 실행하는 쪽은 hookHub.ts다.
+// 등록된 훅을 읽어 실행하는 쪽은 hookHub.ts다. 이 파일은 요청·DB에 닿지 않는다.
 import type { ActionResponse } from "@/core/types/actions";
+import { log } from "@/core/utils/log/logger";
 
 // 동작을 요청한 회원. 액세스 토큰에서 얻은 값이다.
 export type HookViewer = { id: number; isAdmin?: boolean | null; groups?: number[] };
@@ -56,7 +57,7 @@ export async function runGuardsWith(sources: HookRegistration[], event: string, 
           return { success: false, type: "error", message: result.message, ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}) };
         }
       } catch (error) {
-        console.error(`[hook:guard] "${event}" 실행 실패:`, error);
+        log.error("hook.guard_failed", { event, error });
         return { success: false, type: "error", message: GUARD_FAILED_MESSAGE };
       }
     }
@@ -74,7 +75,7 @@ export async function applyFiltersWith<V>(sources: HookRegistration[], event: st
         const next = await filter(current, context);
         if (next !== undefined) current = next as V;
       } catch (error) {
-        console.error(`[hook:filter] "${event}" 실행 실패:`, error);
+        log.error("hook.filter_failed", { event, error });
       }
     }
   }

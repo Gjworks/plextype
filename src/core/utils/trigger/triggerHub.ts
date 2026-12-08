@@ -3,6 +3,7 @@ import coreConfig from "@/core/res/config/trigger.json";
 import * as coreHandlers from "./triggerHandler";
 import { triggerConfig, triggerHandlers } from "@extensions/triggerRegistry";
 import { installedTriggers } from "@/packages/installedTriggers";
+import { log } from "@/core/utils/log/logger";
 
 // 🌟 전역 캐시
 let cachedHandlers: any = null;
@@ -66,7 +67,7 @@ export async function dispatchTrigger(type: string, context: any) {
       try {
         await handler(mappedData, context);
       } catch (err) {
-        console.error(`[Trigger Error] "${typeof handlerName === "function" ? handlerName.name || type : handlerName}" 실행 실패:`, err);
+        log.error("trigger.handler_failed", { event: type, handler: typeof handlerName === "function" ? handlerName.name || "anonymous" : handlerName, error: err });
       }
     }
   }

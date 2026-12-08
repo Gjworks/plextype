@@ -1,8 +1,10 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import type { z } from "zod";
 import { consumeRateLimit } from "@/core/utils/auth/rateLimit";
 import { verify } from "@/core/utils/auth/jwtAuth";
+import { log, runWithLogContext } from "@/core/utils/log/logger";
 import { readBearerToken, verifyApiToken } from "@/modules/user/actions/apiToken.query";
 import {
   ActionError, INTERNAL_ERROR_MESSAGE, authorize, clientIpFrom, rateLimitSubject, toPlainInput, validateInput,
@@ -75,7 +77,7 @@ async function viewerFrom(request: NextRequest): Promise<Viewer | null> {
  * `export const GET = defineApi({ ... })`으로 쓴다.
  */
 export function defineApi<S extends z.ZodType | undefined = undefined, R = unknown, P = Record<string, string>>(config: ApiConfig<S, R, P>) {
-  return async (request: NextRequest, route?: { params?: Promise<P> }): Promise<Response> => {
+  const run = async (request: NextRequest, route?: { params?: Promise<P> }): Promise<Response> => {
     try {
       const auth = config.auth ?? "member";
       let viewer: Viewer | null = null;
@@ -106,15 +108,21 @@ export function defineApi<S extends z.ZodType | undefined = undefined, R = unkno
 
       const input = validateInput(config.input, await readInput(request));
       const params = (route?.params ? await route.params : {}) as P;
-      const result = await config.handler({ request, input, params, viewer, token } as ApiContext<any, P>);
+      const result = await runWithLogContext({ userId: viewer?.id ?? token?.userId }, () => config.handler({ request, input, params, viewer, token } as ApiContext<any, P>));
       if (result instanceof Response) return result;
       return NextResponse.json({ success: true, type: "success", message: "", data: result ?? null });
     } catch (error) {
       if (error instanceof ActionError) return errorResponse(error);
-      console.error(`[api:${config.name}]`, error);
+      log.error("api.failed", { error });
       return errorResponse(new ActionError(INTERNAL_ERROR_MESSAGE, { status: 500, code: "INTERNAL_ERROR" }));
     }
   };
+
+  // 앞단 프록시가 x-request-id 헤더를 붙였으면 그 값을 이어 쓰고, 없으면 새로 만든다. 이 API가 실행되는 동안의 로그가 이 값으로 묶인다.
+  return (request: NextRequest, route?: { params?: Promise<P> }) => runWithLogContext(
+    { requestId: request.headers.get("x-request-id") || randomUUID(), action: config.name },
+    () => run(request, route),
+  );
 }
 
 export { ActionError };

@@ -16,7 +16,7 @@ function load(file, mocks = {}) {
   new Function('require', 'exports', compiled)(name => {
     if (name === 'server-only') return {};
     if (name in mocks) return mocks[name];
-    if (name === 'zod') return require(name);
+    if (name === 'zod' || name.startsWith('node:')) return require(name);
     throw new Error(`Unexpected dependency: ${name}`);
   }, exports);
   return exports;
@@ -31,10 +31,15 @@ const admin = { id: 1, accountId: 'admin', isAdmin: true, groups: [] };
 function setup(state = {}) {
   const calls = [];
   const triggers = [];
+  const audits = [];
+  const logger = { log: { error: () => {} }, runWithLogContext: (context, fn) => { contexts.push(context); return fn(); } };
+  const contexts = [];
   const rateLimit = { consumeRateLimit: async (scope, subject) => { calls.push([scope, subject]); return { allowed: state.allowed ?? true, retryAfter: 30 }; } };
   const action = load('src/core/action/defineAction.ts', {
     'next/navigation': { unstable_rethrow: error => { if (error?.digest?.startsWith('NEXT_')) throw error; } },
     '@/core/utils/auth/rateLimit': rateLimit,
+    '@/core/utils/audit/audit': { recordAudit: async entry => { audits.push(entry); } },
+    '@/core/utils/log/logger': logger,
     '@/core/utils/trigger/hookHub': { runGuards: async (event, payload) => state.guard?.(event, payload) ?? null },
     '@/core/utils/trigger/triggerHub': { dispatchTrigger: async (event, context) => { triggers.push([event, context]); } },
     './pipeline': pipeline,
@@ -43,6 +48,7 @@ function setup(state = {}) {
   const api = load('src/core/action/defineApi.ts', {
     'next/server': { NextResponse: { json: (body, init) => Response.json(body, init) } },
     '@/core/utils/auth/rateLimit': rateLimit,
+    '@/core/utils/log/logger': logger,
     '@/core/utils/auth/jwtAuth': { verify: async token => (token === 'valid' ? state.viewer : null) },
     '@/modules/user/actions/apiToken.query': {
       readBearerToken: header => /^Bearer\s+(\S+)$/i.exec(header || '')?.[1] ?? null,
@@ -50,7 +56,7 @@ function setup(state = {}) {
     },
     './pipeline': pipeline,
   });
-  return { ...action, ...api, calls, triggers };
+  return { ...action, ...api, calls, triggers, audits, contexts };
 }
 
 const request = (url, init = {}) => {
@@ -131,6 +137,22 @@ test('a guard registered under the action name can block it, and success fires t
   const failing = setup({ viewer: member });
   await failing.defineAction({ name: 't.save', handler: async () => ({ success: false, message: 'no' }) })();
   assert.deepEqual(failing.triggers, []);
+});
+
+test('audit records successful runs only, with the actor and either the input or a custom entry', async () => {
+  const env = setup({ viewer: admin });
+  const input = z.object({ id: z.coerce.number(), password: z.string().optional() });
+  await env.defineAction({ name: 'user.suspend', auth: 'admin', audit: true, input, handler: async () => ({ success: true, message: 'ok' }) })({ id: 3 });
+  await env.defineAction({ name: 'user.suspend', auth: 'admin', audit: true, input, handler: async () => ({ success: false, message: 'no' }) })({ id: 3 });
+  await env.defineAction({ name: 'user.remove', auth: 'admin', input,
+    audit: ({ input, result }) => ({ targetType: 'user', targetId: input.id, summary: result.message }),
+    handler: async () => ({ success: true, message: '삭제했습니다.' }) })({ id: 4 });
+  assert.deepEqual(env.audits, [
+    { metadata: { input: { id: 3 } }, action: 'user.suspend', actor: { id: 1, accountId: 'admin' } },
+    { targetType: 'user', targetId: 4, summary: '삭제했습니다.', action: 'user.remove', actor: { id: 1, accountId: 'admin' } },
+  ]);
+  assert.equal(env.contexts[0].action, 'user.suspend');
+  assert.match(env.contexts[0].requestId, /^[0-9a-f-]{36}$/);
 });
 
 test('an API wraps data, reads query or JSON by method, and maps failures to status codes', async () => {

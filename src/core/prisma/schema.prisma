@@ -435,3 +435,26 @@ model SocialLoginAccount {
   @@unique([userId, provider], map: "social_login_account_user_provider_key")
   @@map("social_login_account")
 }
+
+// 관리자 행위와 되돌리기 어려운 변경의 기록(src/core/utils/audit). 누가(actor) 무엇에(target) 어떤 동작(action)을 했는지 남긴다.
+// User와 관계를 맺지 않고 actorName에 당시의 아이디를 함께 적는다. 회원이 삭제된 뒤에도 기록을 읽을 수 있어야 한다.
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  // "<대상>.<동작>" 형식. 관리자 화면이 앞부분으로 거른다.
+  action     String   @db.VarChar(100)
+  // 시스템이 한 일은 둘 다 비어 있다.
+  actorId    Int?
+  actorName  String?  @db.VarChar(100)
+  targetType String?  @db.VarChar(50)
+  targetId   String?  @db.VarChar(100)
+  summary    String?  @db.VarChar(255)
+  // 바뀐 값 등 부가 정보. 비밀번호·토큰 필드는 가려서 저장한다.
+  metadata   Json?
+  ip         String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt], map: "idx_audit_log_created")
+  @@index([actorName, id], map: "idx_audit_log_actor")
+  @@index([action, id], map: "idx_audit_log_action")
+  @@index([targetType, targetId], map: "idx_audit_log_target")
+}

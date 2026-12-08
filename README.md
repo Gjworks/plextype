@@ -209,6 +209,42 @@ export default defineHooks({
 - 자기 이벤트를 내려면 `runGuards`·`applyFilters`(`src/core/utils/trigger/hookHub.ts`)와 `dispatchTrigger`(`src/core/utils/trigger/triggerHub.ts`)를 부릅니다. 타입은 `GuardEvents`·`FilterEvents`를 선언 병합으로 넓혀 붙입니다.
 - Store 패키지는 루트의 `hooks.ts`와 `triggers.ts`가 설치와 함께 연결됩니다.
 
+### 로그와 감사 로그
+
+서버 로그는 `log`(`src/core/utils/log/logger.ts`)로 남깁니다. 운영에서는 한 줄 JSON으로, 개발에서는 읽기 쉬운 형태로 출력합니다.
+
+```ts
+import { log } from "@/core/utils/log/logger";
+
+log.info("order.paid", { orderId, amount });
+log.error("order.payment_failed", { orderId, error });
+```
+
+- 첫 인자는 `<대상>.<일어난 일>` 형식의 고정된 이름으로 쓰고, 바뀌는 값은 둘째 인자에 넣습니다. 이름에 값을 섞지 않아야 같은 종류의 로그를 모아 볼 수 있습니다.
+- 이름에 `password`, `token`, `secret`, `authorization`, `cookie`, `credential`이 든 필드는 값이 `[REDACTED]`로 바뀝니다. 그래도 회원의 본문이나 개인정보를 통째로 넘기지 않습니다.
+- `defineAction`·`defineApi` 안에서 남긴 로그에는 요청 ID(`requestId`), 액션 이름(`action`), 회원 ID(`userId`)가 자동으로 붙습니다. `defineApi`는 요청에 `x-request-id` 헤더가 있으면 그 값을 씁니다.
+
+감사 로그는 누가 무엇을 했는지 DB(`AuditLog`)에 남기는 기록이며 관리자의 `사이트 관리 > 감사 로그`에서 봅니다. 코어는 관리자의 회원 생성·수정, 회원 삭제와 탈퇴, 사이트·SEO·검색 설정 변경을 남깁니다.
+
+```ts
+// defineAction: 성공했을 때만 남는다
+export const approveProductAdminAction = defineAction({
+  name: "store.product.approve",
+  auth: "admin",
+  input: z.object({ id: z.coerce.number() }),
+  audit: ({ input }) => ({ targetType: "product", targetId: input.id, summary: "상품 승인" }),
+  handler: async ({ input }) => { /* ... */ },
+});
+
+// 그 밖의 서버 코드: 행위자는 현재 요청의 로그인 회원으로 채워진다
+await recordAudit({ action: "store.product.reject", targetType: "product", targetId: id, summary: "상품 반려" });
+```
+
+- `audit: true`는 입력을 `metadata`로 남깁니다. 대상과 설명을 정하려면 함수를 넘깁니다.
+- 관리자 행위와 되돌리기 어려운 변경(삭제, 권한·설정 변경)에 씁니다. 조회에는 쓰지 않습니다.
+- 기록에 실패해도 원래 동작은 실패하지 않으며 실패는 서버 로그(`audit.record_failed`)에 남습니다.
+- `recordAudit`은 `src/core/utils/audit/audit.ts`에 있습니다.
+
 ### 요청 단계 접근 제어 확장
 
 `src/proxy.ts`는 코어 proxy(`src/core/proxy/defaultProxy.ts`)에 `@extensions/proxy`를 연결합니다. 이 경로는 `src/extensions/proxy.ts`가 있으면 그 파일을, 없으면 확장이 없는 코어 기본값(`src/core/proxy/defaultProxyExtension.ts`)을 가리키므로 파일을 만들기만 하면 적용됩니다.
@@ -335,7 +371,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
-node --test scripts/define-action.test.mjs scripts/hooks.test.mjs
+node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs
 ```
 
 ## 더 읽을 문서

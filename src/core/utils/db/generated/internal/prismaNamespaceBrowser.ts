@@ -74,6 +74,7 @@ export const ModelName = {
   NotificationBroadcastRecipient: 'NotificationBroadcastRecipient',
   ApiToken: 'ApiToken',
   SocialLoginAccount: 'SocialLoginAccount',
+  AuditLog: 'AuditLog',
   ServiceDeployInstance: 'ServiceDeployInstance',
   ServiceDeployJob: 'ServiceDeployJob'
 } as const
@@ -453,6 +454,22 @@ export const SocialLoginAccountScalarFieldEnum = {
 } as const
 
 export type SocialLoginAccountScalarFieldEnum = (typeof SocialLoginAccountScalarFieldEnum)[keyof typeof SocialLoginAccountScalarFieldEnum]
+
+
+export const AuditLogScalarFieldEnum = {
+  id: 'id',
+  action: 'action',
+  actorId: 'actorId',
+  actorName: 'actorName',
+  targetType: 'targetType',
+  targetId: 'targetId',
+  summary: 'summary',
+  metadata: 'metadata',
+  ip: 'ip',
+  createdAt: 'createdAt'
+} as const
+
+export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
 
 
 export const ServiceDeployInstanceScalarFieldEnum = {

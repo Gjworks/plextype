@@ -157,6 +157,11 @@ export type ApiToken = Prisma.ApiTokenModel
  */
 export type SocialLoginAccount = Prisma.SocialLoginAccountModel
 /**
+ * Model AuditLog
+ * 
+ */
+export type AuditLog = Prisma.AuditLogModel
+/**
  * Model ServiceDeployInstance
  * 
  */

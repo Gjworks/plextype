@@ -7,6 +7,7 @@ import * as query from "./comment.query";
 import { ActionState, CommentWithChildren, CommentListResponse } from "./_type";
 import { withTrigger } from "@utils/trigger/triggerWrapper";
 import { applyFilters, runGuards } from "@utils/trigger/hookHub";
+import { log } from "@utils/log/logger";
 import {nanoid} from "nanoid";
 import { upsertSettingsQuery } from "@/core/utils/settings/settings.query";
 
@@ -68,7 +69,6 @@ export async function getCommentsAction(documentId: number, page: number = 1, pa
 
 // [SAVE] 원본의 addComment + addCommentAndIncrementCount 통합
 export const saveCommentAction = withTrigger("comment.saved", async (formData: FormData, paths?: string): Promise<ActionState<CommentWithChildren>> => {
-  console.log("🚀 saveCommentAction 시작됨!");
   try {
     const loggedInfo = await getLoggedInfo();
     if (!loggedInfo) return { success: false, message: "로그인 필요" };
@@ -121,8 +121,6 @@ export const saveCommentAction = withTrigger("comment.saved", async (formData: F
       }
       const slug =  nanoid(10);
       result = await query.insertComment({ content, documentId, userId: loggedInfo.id, parentId: finalParentId, depth , slug});
-      console.log(result)
-      console.log("🔥 DB 저장 직후 결과:", JSON.stringify(result, null, 2));
       await upsertSettingsQuery([{
         key: `notification.commentReply.${result.id}`,
         value: String(notificationEnabled),
@@ -138,6 +136,7 @@ export const saveCommentAction = withTrigger("comment.saved", async (formData: F
     if (paths) revalidatePath(paths);
     return { success: true, message: "저장 완료", data: { ...publicComment(result, loggedInfo), userName: result.user?.nickName, createdAt: result.createdAt.toISOString(), updatedAt: result.updatedAt.toISOString(), children: [] } as any };
   } catch (error) {
+    log.error("comment.save_failed", { error });
     return { success: false, message: "저장 실패" };
   }
 });
@@ -171,6 +170,7 @@ export const removeCommentAction = withTrigger("comment.removed", async (documen
     if (paths) revalidatePath(paths);
     return { success: true, message: "삭제 완료", data: { id: commentId, documentId, userId: comment.userId } };
   } catch (error) {
+    log.error("comment.remove_failed", { error });
     return { success: false, message: "삭제 실패" };
   }
 });

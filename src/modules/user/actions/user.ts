@@ -7,6 +7,8 @@ import { verify } from "@utils/auth/jwtAuth";
 import * as query from "./user.query";
 import { dispatchTrigger } from "@utils/trigger/triggerHub";
 import { runGuards } from "@utils/trigger/hookHub";
+import { recordAudit } from "@utils/audit/audit";
+import { getViewer } from "@/core/action/viewer";
 import { UserListParams, UserListSchema, UserInfo, LoggedParams } from "./_type";
 import {
   getAuthSettingsRuntimeAction,
@@ -166,6 +168,19 @@ export const saveUser = async (data: any, isProfileUpdate: boolean) => {
     resultUser = { ...updated, _isNew: false };
   }
 
+  // 다른 사람의 계정을 만들거나 고친 경우(관리자의 회원 편집)만 남긴다. 가입과 본인 프로필 수정은 남기지 않는다.
+  const actor = await getViewer().catch(() => null);
+  if (actor && actor.id !== resultUser.id) {
+    await recordAudit({
+      action: resultUser._isNew ? "user.create" : "user.update",
+      actor,
+      targetType: "user",
+      targetId: resultUser.id,
+      summary: `${resultUser.accountId} 회원 ${resultUser._isNew ? "생성" : "수정"}`,
+      metadata: { status: resultUser.status, isAdmin: resultUser.isAdmin, pwChanged: Boolean(data.password?.trim()) },
+    });
+  }
+
   // 3. 🎯 트리거 수동 발송 (웹/앱 공통)
   await dispatchTrigger("user.saved", { result: resultUser });
 
@@ -182,6 +197,8 @@ export const removeUser = async (userId: number) => {
   await query.deleteUser(userId);
   // 소셜 로그인 연결은 회원 테이블과 관계를 맺지 않아 함께 지워지지 않는다. 남기면 같은 소셜 계정으로 다시 가입할 때 없는 회원을 가리킨다.
   await deleteLinksByUserId(userId);
+  // 관리자의 삭제와 본인의 탈퇴가 모두 이 함수를 지난다. 행위자가 대상과 같으면 탈퇴다.
+  await recordAudit({ action: "user.remove", targetType: "user", targetId: userId, summary: `${user.accountId} 회원 삭제` });
 
   // 🎯 트리거 수동 발송
   // trigger.json의 map은 context.result를 읽는다. 회원 필드를 context에서 직접 읽던 핸들러를 위해 함께 펼쳐 넘긴다.
