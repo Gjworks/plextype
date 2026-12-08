@@ -172,7 +172,7 @@
 - 관리자, 회원, 결제, 주문, 알림, 파일 다운로드 권한은 서버 액션 또는 API에서 다시 검증한다.
 - 클라이언트 UI에서 버튼을 숨기는 것만으로 권한 처리를 끝내지 않는다.
 - 업로드 파일 경로와 다운로드 권한은 사용자 입력을 신뢰하지 않는다.
-- Web Push, FCM, 결제 키 같은 비밀값은 `.env` 또는 서버 secret으로 관리한다. 관리자 화면에서 입력받아야 하는 키는 `encryptSecret`(`@/core/utils/crypto/secret`)으로 암호화해 저장한다.
+- Web Push, FCM, 결제 키 같은 비밀값은 `.env` 또는 서버 secret으로 관리한다. 관리자 화면에서 입력받아야 하는 키는 `defineSettings`의 `type: "secret"` 필드로 선언한다. 선언형 설정으로 다룰 수 없는 값만 `encryptSecret`(`@/core/utils/crypto/secret`)으로 직접 암호화해 저장한다.
 - 로그에 토큰, 비밀번호, service account JSON을 출력하지 않는다.
 - 서버 로그는 `console.log` 대신 `log`(`@/core/utils/log/logger`)로 남긴다. 이름은 `<대상>.<일어난 일>`로 고정하고 값은 필드로 넘긴다. DB 레코드나 요청 본문을 통째로 넘기지 않는다.
 - 관리자 행위와 되돌리기 어려운 변경(삭제, 권한·설정 변경)은 `defineAction`의 `audit` 또는 `recordAudit`(`@/core/utils/audit/audit`)으로 감사 로그에 남긴다.

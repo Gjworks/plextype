@@ -66,3 +66,19 @@ test('saving validates every given field, ignores undeclared ones, and leaves ab
   assert.equal(settings.serializeSettingValues(definition, { feeRate: '' }).fieldErrors.feeRate, '숫자를 입력해주세요.');
   assert.equal(settings.serializeSettingValues(definition, { feeRate: -1 }).fieldErrors.feeRate, '0 이상이어야 합니다.');
 });
+
+test('secret fields keep the stored value when left empty and never fall back to a default', () => {
+  const secrets = settings.defineSettings({
+    group: 'mailer',
+    label: '메일',
+    fields: { apiKey: { type: 'secret', label: 'API 키', maxLength: 10 }, sender: { type: 'string', default: '', label: '보내는 주소' } },
+  });
+  assert.deepEqual(settings.secretFieldNames(secrets), ['apiKey']);
+  // 화면은 저장된 값을 받지 못하므로 빈 값은 "바꾸지 않음"이다.
+  assert.deepEqual(settings.serializeSettingValues(secrets, { apiKey: '', sender: 'a@b.c' }), { values: { sender: 'a@b.c' }, fieldErrors: {} });
+  assert.deepEqual(settings.serializeSettingValues(secrets, { apiKey: 'sk-1' }).values, { apiKey: 'sk-1' });
+  assert.equal(settings.serializeSettingValues(secrets, { apiKey: 'x'.repeat(11) }).fieldErrors.apiKey, '10자 이하로 입력해주세요.');
+  // 저장된 암호문은 그대로 돌려주고, 푸는 일은 store.ts가 한다.
+  assert.deepEqual(settings.parseSettingValues(secrets, { 'mailer.apiKey': 'v1:iv:tag:data' }), { apiKey: 'v1:iv:tag:data', sender: '' });
+  assert.deepEqual(settings.parseSettingValues(secrets, {}), { apiKey: '', sender: '' });
+});

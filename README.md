@@ -265,7 +265,7 @@ const { feeRate } = await getSettings(storeSettings);
 ```
 
 - 필드 종류는 `string`, `number`, `boolean`, `select`입니다. 저장된 값이 선언과 맞지 않으면 기본값을 씁니다.
-- 값은 평문으로 저장됩니다. 비밀번호·API 키는 이 방식으로 선언하지 않고 `encryptSecret`(`src/core/utils/crypto/secret`)으로 암호화해 따로 저장합니다.
+- 비밀번호·API 키는 `type: "secret"`으로 선언합니다. 암호화해 저장하고(서버의 `SECRET_KEY` 필요) 관리자 화면에는 저장 여부만 보이며, 비워 두고 저장하면 기존 값을 그대로 둡니다. 그 밖의 타입은 평문으로 저장됩니다. `getSettings()`는 secret 필드를 풀어서 돌려주므로 그 값을 화면이나 로그로 내보내지 않습니다.
 - Store 패키지는 루트의 `permissions.ts`와 `settings.ts`가 설치와 함께 연결됩니다.
 
 ### 백그라운드 작업과 예약

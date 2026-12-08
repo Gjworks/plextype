@@ -11,7 +11,10 @@ export type SettingField =
   | (FieldBase & { type: "string"; default: string; maxLength?: number })
   | (FieldBase & { type: "number"; default: number; min?: number; max?: number })
   | (FieldBase & { type: "boolean"; default: boolean })
-  | (FieldBase & { type: "select"; default: string; options: Array<{ value: string; label: string }> });
+  | (FieldBase & { type: "select"; default: string; options: Array<{ value: string; label: string }> })
+  // 비밀번호·API 키. 암호화해 저장하고(crypto/secret.ts) 관리자 화면에는 저장 여부만 보낸다. 값이 없으면 빈 문자열이다.
+  // 화면에서 비워 두고 저장하면 기존 값을 그대로 둔다.
+  | (FieldBase & { type: "secret"; maxLength?: number });
 
 export type SettingFields = Record<string, SettingField>;
 
@@ -28,13 +31,21 @@ export type SettingValues<F extends SettingFields> = {
   [K in keyof F]: F[K] extends { type: "number" } ? number : F[K] extends { type: "boolean" } ? boolean : string;
 };
 
-// 비밀번호·API 키처럼 암호화해야 하는 값은 이 방식으로 선언하지 않는다. 값이 평문으로 저장된다.
+// secret이 아닌 필드의 값은 평문으로 저장된다. 비밀번호·API 키는 type: "secret"으로 선언한다.
 export const defineSettings = <F extends SettingFields>(definition: SettingsDefinition<F>) => definition;
+
+// secret 필드의 기본 최대 길이. 서비스 계정 JSON처럼 긴 키도 들어간다.
+const SECRET_MAX_LENGTH = 8000;
+
+export const secretFieldNames = (definition: SettingsDefinition) =>
+  Object.entries(definition.fields).filter(([, field]) => field.type === "secret").map(([name]) => name);
 
 export const settingKey = (group: string, field: string) => `${group}.${field}`;
 
 // 저장된 문자열을 선언한 타입의 값으로 바꾼다. 저장된 값이 없거나 선언과 맞지 않으면 기본값을 쓴다.
+// secret 필드는 저장된 문자열(암호문)을 그대로 돌려준다. 푸는 쪽은 store.ts다.
 export function parseSettingValue(field: SettingField, raw: string | null | undefined): string | number | boolean {
+  if (field.type === "secret") return raw ?? "";
   if (raw === null || raw === undefined) return field.default;
   if (field.type === "boolean") return raw === "true" ? true : raw === "false" ? false : field.default;
   if (field.type === "number") {
@@ -61,7 +72,13 @@ export function serializeSettingValues(definition: SettingsDefinition, input: Re
   for (const [name, field] of Object.entries(definition.fields)) {
     if (!(name in input)) continue;
     const raw = input[name];
-    if (field.type === "boolean") {
+    if (field.type === "secret") {
+      const value = typeof raw === "string" ? raw : "";
+      // 화면은 저장된 값을 받지 못하므로 빈 값은 "바꾸지 않음"이다.
+      if (value === "") continue;
+      if (value.length > (field.maxLength ?? SECRET_MAX_LENGTH)) fieldErrors[name] = `${field.maxLength ?? SECRET_MAX_LENGTH}자 이하로 입력해주세요.`;
+      else values[name] = value;
+    } else if (field.type === "boolean") {
       if (raw === true || raw === "true") values[name] = "true";
       else if (raw === false || raw === "false") values[name] = "false";
       else fieldErrors[name] = "예 또는 아니오로 정해주세요.";

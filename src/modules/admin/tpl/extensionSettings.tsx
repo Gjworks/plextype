@@ -52,14 +52,15 @@ const SettingsGroup = ({ settings }: { settings: ExtensionSettingsView }) => {
                 ) : (
                   <input
                     id={id}
-                    type={field.type === "number" ? "number" : "text"}
+                    type={field.type === "number" ? "number" : field.type === "secret" ? "password" : "text"}
+                    placeholder={field.type === "secret" && settings.secretsSet[name] ? "저장된 값이 있습니다. 바꾸려면 새 값을 입력하세요." : undefined}
                     value={String(values[name] ?? "")}
                     onChange={(event) => setValue(name, event.target.value)}
                     min={field.type === "number" ? field.min : undefined}
                     max={field.type === "number" ? field.max : undefined}
-                    maxLength={field.type === "string" ? field.maxLength : undefined}
+                    maxLength={field.type === "string" || field.type === "secret" ? field.maxLength : undefined}
                     className={`${adminInputClass} max-w-lg`}
-                    autoComplete="off"
+                    autoComplete={field.type === "secret" ? "new-password" : "off"}
                   />
                 )}
                 {field.description && <p className={helpClass}>{field.description}</p>}
