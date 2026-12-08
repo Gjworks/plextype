@@ -86,6 +86,16 @@ export async function getSeoMetadata({
  * 요청 경로로 만드는 기본 메타데이터. 루트 레이아웃이 쓰며, 자체 generateMetadata가 없는 모든 페이지에 적용된다.
  * 제목·설명은 프로젝트가 등록한 주소별 정보(@extensions/seo)를, 색인 여부는 isNoindexPath를 따른다.
  */
+// 구조화 데이터(JSON-LD)에 넣을 사이트 정보. 기능 모듈은 관리자 모듈을 직접 가져오지 않으므로 여기서 받는다.
+export async function getSiteIdentity() {
+  const { data } = await getPublicSiteSettingsAction();
+  return {
+    siteUrl: data?.siteUrl?.replace(/\/$/, "") ?? "",
+    siteName: data?.projectTitle || data?.appName,
+    logoPath: data?.logoPath || "",
+  };
+}
+
 export async function getRouteSeoMetadata(): Promise<Metadata> {
   // proxy를 거치지 않은 요청(확장 proxy가 직접 응답을 만든 경우 등)에는 경로가 없다.
   const pathname = (await headers()).get(REQUEST_PATHNAME_HEADER);

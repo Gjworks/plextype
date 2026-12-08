@@ -1,9 +1,8 @@
 import { getPostsInfoAction } from "./posts.action";
 import { getDocumentBySlugAction } from "@modules/document/actions/document.action";
-import { getSeoMetadata } from "@/core/utils/helper/matadata"; // 🌟 공통 헬퍼 임포트
+import { getSeoMetadata, getSiteIdentity } from "@/core/utils/helper/matadata"; // 🌟 공통 헬퍼 임포트
 import { Metadata } from "next";
 import { cache } from "react";
-import { getPublicSiteSettingsAction } from "@/modules/admin/actions/settings.action";
 import { toPreview } from "@/core/utils/content/preview";
 
 /**
@@ -77,14 +76,13 @@ export async function getPostJsonLdAction(
   slug: string,
   mid: string,
 ): Promise<Record<string, unknown> | null> {
-  const [res, settings] = await Promise.all([getPostForSeo(slug), getPublicSiteSettingsAction()]);
+  const [res, site] = await Promise.all([getPostForSeo(slug), getSiteIdentity()]);
   const doc = res.data;
-  const siteUrl = settings.data?.siteUrl?.replace(/\/$/, "");
+  const { siteUrl, siteName } = site;
 
   if (!doc || !siteUrl || (doc as any)._secretLocked || doc.isSecrets) return null;
 
   const absolute = (path: string) => new URL(path, `${siteUrl}/`).toString();
-  const siteName = settings.data?.projectTitle || settings.data?.appName;
   const image = toShareableImage(doc.thumbnail);
 
   return {
@@ -101,7 +99,7 @@ export async function getPostJsonLdAction(
       "@type": "Organization",
       name: siteName,
       // 로고를 등록하지 않은 사이트는 항상 배포되는 PWA 아이콘을 쓴다.
-      logo: { "@type": "ImageObject", url: absolute(settings.data?.logoPath || "/icon-512.png") },
+      logo: { "@type": "ImageObject", url: absolute(site.logoPath || "/icon-512.png") },
     },
   };
 }
