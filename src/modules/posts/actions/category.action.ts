@@ -1,6 +1,7 @@
 // src/app/(extentions)/posts/_actions/category.action.ts
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { requireAdmin } from "@/core/utils/auth/requireAdmin";
 import { revalidatePath } from "next/cache";
 import * as query from "./category.query";
@@ -36,7 +37,7 @@ export async function getCategoriesAdminAction(
   }
 }
 
-export async function addCategoryAdminAction(
+async function addCategoryAdminActionImpl(
   title: string,
   parentId: string | null = null,
   moduleId: number,
@@ -71,7 +72,7 @@ export async function addCategoryAdminAction(
   }
 }
 
-export async function renameCategoryAdminAction(
+async function renameCategoryAdminActionImpl(
   id: string,
   title: string,
 ): Promise<ActionState<any>> {
@@ -84,7 +85,7 @@ export async function renameCategoryAdminAction(
   }
 }
 
-export async function removeCategoryAdminAction(
+async function removeCategoryAdminActionImpl(
   id: string,
   path?: string,
 ): Promise<ActionState<null>> {
@@ -98,7 +99,7 @@ export async function removeCategoryAdminAction(
   }
 }
 
-export async function saveCategoryTreeAdminAction(
+async function saveCategoryTreeAdminActionImpl(
   items: TreeItem[],
   moduleType: string = "posts",
   path?: string,
@@ -113,3 +114,9 @@ export async function saveCategoryTreeAdminAction(
     return { success: false, message: "트리 저장 중 오류가 발생했습니다." };
   }
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const addCategoryAdminAction = wrapAction("posts.addCategoryAdmin", addCategoryAdminActionImpl, { audit: true });
+export const renameCategoryAdminAction = wrapAction("posts.renameCategoryAdmin", renameCategoryAdminActionImpl, { audit: true });
+export const removeCategoryAdminAction = wrapAction("posts.removeCategoryAdmin", removeCategoryAdminActionImpl, { audit: true });
+export const saveCategoryTreeAdminAction = wrapAction("posts.saveCategoryTreeAdmin", saveCategoryTreeAdminActionImpl, { audit: true });

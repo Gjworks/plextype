@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { revalidatePath } from "next/cache";
 import { getUserSessionAction } from "@/modules/user/actions/user.action";
 import { getSettingsByKeysQuery, upsertSettingsQuery } from "@/core/utils/settings/settings.query";
@@ -23,7 +24,7 @@ export async function getDashboardLayoutAdminAction(): Promise<DashboardLayoutRe
   }
 }
 
-export async function saveDashboardLayoutAdminAction(layout: string): Promise<DashboardLayoutResult> {
+async function saveDashboardLayoutAdminActionImpl(layout: string): Promise<DashboardLayoutResult> {
   const session = await getUserSessionAction();
   if (!session?.data?.isAdmin) return { success: false, message: "관리자 권한이 필요합니다." };
   if (typeof layout !== "string" || !isDashboardLayoutShape(layout)) return { success: false, message: "배치 정보가 올바르지 않습니다." };
@@ -35,3 +36,6 @@ export async function saveDashboardLayoutAdminAction(layout: string): Promise<Da
     return { success: false, message: "대시보드 배치를 저장하지 못했습니다." };
   }
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const saveDashboardLayoutAdminAction = wrapAction("admin.saveDashboardLayoutAdmin", saveDashboardLayoutAdminActionImpl, { audit: true });

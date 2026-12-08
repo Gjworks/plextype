@@ -29,7 +29,7 @@
 - 잠금 파일, `scripts/core-lock.mjs`, `.githooks/`, `.claude/settings.json`의 검사를 고치거나 끄거나 우회하지 않는다. 검사가 실패하면 변경을 되돌린다.
 - `src/core`, `src/modules`, `src/layouts`, `src/widgets`와 기본 모듈 라우트, 루트의 설정 파일과 `scripts/`는 Plextype 코어 영역이다. 단, `src/app/(modules)` 안에도 확장 소유의 생성된 연결 파일이 있을 수 있으므로 `routes.json`에서 소유권을 먼저 확인한다.
 - 요구는 `extensions`, guard·filter, trigger, registry, capability, action wrapper로 해결한다.
-- 코어 동작을 막거나(guard) 저장할 값을 바꾸는(filter) 요구는 `src/extensions/hooks.ts`에 `defineHooks()`로 등록한다.
+- 코어 동작을 막거나(guard) 저장할 값을 바꾸는(filter) 요구는 `src/extensions/hooks.ts`에 `defineHooks()`로 등록한다. 코어의 변경 액션은 `<모듈 폴더>.<액션 이름에서 Action을 뺀 것>`(예: `posts.removePostsAdmin`) 이름으로 guard와 트리거를 받는다.
 - 프로젝트별 화면, 기능, 라우트 구현, API, 스킨, 레이아웃은 해당 `src/extensions` 기능 폴더 안에 작성한다. `src/app`의 확장 연결 파일에는 비즈니스 로직을 넣지 않는다.
 - `src/modules/posts`와 `src/extensions/posts`, `src/modules/user`와 `src/extensions/user`는 합치지 않는다. 확장은 코어에 없는 기능을 추가하거나 기존 동작·화면을 오버라이딩한다.
 - 필요한 확장 지점(이벤트, registry 항목, 설정)이 코어에 없으면 코어를 고치지 않고 작업을 멈춘 뒤, 무엇이 없어서 못 하는지와 Plextype 원본 저장소에 요청할 내용을 사용자에게 알린다.

@@ -8,7 +8,7 @@ function load(file, mocks = {}) {
   const source = fs.readFileSync(new URL(file, root), 'utf8');
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const module = { exports: {} };
-  new Function('require', 'module', 'exports', code)(id => id in mocks ? mocks[id] : require(id), module, module.exports);
+  new Function('require', 'module', 'exports', code)(id => id in mocks ? mocks[id] : id === '@/core/action/wrapAction' ? { wrapAction: (_name, action) => action } : require(id), module, module.exports);
   return module.exports;
 }
 const domain = load('src/modules/notification/broadcast.ts');

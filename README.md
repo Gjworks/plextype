@@ -207,6 +207,7 @@ export default defineHooks({
 - guard는 패키지, 프로젝트 순서로 실행하고 처음 막은 곳에서 멈춥니다. guard가 예외를 던지면 요청을 통과시키지 않고 실패로 처리합니다.
 - filter가 예외를 던지면 그 filter만 건너뜁니다. 반드시 막아야 하는 검사는 guard로 만듭니다.
 - 트리거는 응답을 기다리게 하지 않고 실행하며 실패해도 원래 동작에 영향을 주지 않습니다.
+- 코어의 변경 액션(저장·수정·삭제)은 `wrapAction`(`src/core/action/wrapAction.ts`)으로 감싸져 있어, 이벤트 표에 없는 동작에도 guard와 트리거를 붙일 수 있습니다. 이벤트 이름은 `<모듈 폴더>.<액션 이름에서 Action을 뺀 것>`입니다(예: `posts.removePostsAdmin`, `user.resetPassword`). guard에는 `{ args, viewer }`가, 트리거에는 `{ args, result }`가 넘어가며 `args`는 그 액션이 받은 인자 그대로입니다. 이 guard는 액션의 권한 확인보다 먼저 실행되므로 `viewer`가 `null`일 수 있습니다. 감싼 액션은 각 `*.action.ts` 파일의 끝에 모여 있습니다.
 - 등록에 `queue: true`를 주면 그 핸들러는 요청 안에서 실행되지 않고 작업 큐로 넘어갑니다. 실패하면 재시도되고(30초, 2분, 8분 뒤) 서버가 내려가도 남으므로, 메일·푸시·외부 API 호출에 씁니다. 큐의 핸들러는 요청 밖에서 실행되어 `cookies()`·로그인 세션·`context.args`를 쓸 수 없고, `data`와 `context.result`는 JSON으로 바뀐 값입니다(Date는 문자열). 두 번 실행해도 결과가 같게 만듭니다.
 - `trigger.json`의 등록에는 `"queue": true`를, `defineTriggers`의 등록에는 `queue: true`와 큐에서 등록을 다시 찾을 `name`("<모듈 ID>.<하는 일>")을 적습니다.
 - 자기 이벤트를 내려면 `runGuards`·`applyFilters`(`src/core/utils/trigger/hookHub.ts`)와 `dispatchTrigger`(`src/core/utils/trigger/triggerHub.ts`)를 부릅니다. 타입은 `GuardEvents`·`FilterEvents`를 선언 병합으로 넓혀 붙입니다.
@@ -491,7 +492,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
-node --test scripts/core-lock.test.mjs scripts/trigger-queue.test.mjs
+node --test scripts/core-lock.test.mjs scripts/trigger-queue.test.mjs scripts/wrap-action.test.mjs
 node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs scripts/permission-settings.test.mjs scripts/job.test.mjs
 ```
 

@@ -1,3 +1,4 @@
+import { wrapAction } from "@/core/action/wrapAction";
 import "server-only";
 
 import { getFirebaseMessaging } from "@/core/utils/firebase/admin";
@@ -38,7 +39,7 @@ const chunk = <T,>(items: T[], size: number) => {
   return chunks;
 };
 
-export const registerPushTokenAction = async ({
+const registerPushTokenActionImpl = async ({
   userId,
   token,
   platform,
@@ -57,7 +58,7 @@ export const registerPushTokenAction = async ({
   return { success: true };
 };
 
-export const unregisterPushTokenAction = async (userId: number, token: string) => {
+const unregisterPushTokenActionImpl = async (userId: number, token: string) => {
   await disablePushTokenQuery(userId, token);
   return { success: true };
 };
@@ -124,3 +125,7 @@ export const sendPushNotificationAction = async ({
     disabled: invalidTokens.length,
   };
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const registerPushTokenAction = wrapAction("notification.registerPushToken", registerPushTokenActionImpl);
+export const unregisterPushTokenAction = wrapAction("notification.unregisterPushToken", unregisterPushTokenActionImpl);

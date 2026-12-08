@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { verify } from "@utils/auth/jwtAuth";
@@ -67,7 +68,7 @@ export async function getMyFiles(page: number = 1) {
   };
 }
 
-export async function deleteAttachmentAction(fileId: number): Promise<ActionState<null>> {
+async function deleteAttachmentActionImpl(fileId: number): Promise<ActionState<null>> {
   try {
     // 1. 로그인 및 권한 체크 (기존과 동일)
     const cookieStore = await cookies();
@@ -140,3 +141,6 @@ export async function getAttachmentsAction(): Promise<ActionState<Attachment[]>>
     return { success: false, type: "error", message: "목록 조회 실패", data: [] };
   }
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const deleteAttachmentAction = wrapAction("attachment.deleteAttachment", deleteAttachmentActionImpl);

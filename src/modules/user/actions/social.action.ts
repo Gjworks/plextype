@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
@@ -55,7 +56,7 @@ export async function getSocialLoginSettingsAdminAction(): Promise<SocialLoginSe
 }
 
 // 관리자 화면: 제공자 하나의 설정을 저장한다. 비밀 칸을 비워 두면 저장된 값을 그대로 둔다.
-export async function saveSocialLoginProviderAdminAction(form: FormData): Promise<{ success: boolean; message: string }> {
+async function saveSocialLoginProviderAdminActionImpl(form: FormData): Promise<{ success: boolean; message: string }> {
   try { await requireAdmin(); }
   catch { return { success: false, message: "관리자 권한이 필요합니다." }; }
 
@@ -131,7 +132,7 @@ export async function getMySocialLinksAction(): Promise<SocialLoginLink[] | null
 }
 
 // 회원 화면의 해제 버튼(form action). 소셜 로그인으로 만든 계정의 연결은 지우지 않는다.
-export async function unlinkSocialAccountAction(formData: FormData): Promise<void> {
+async function unlinkSocialAccountActionImpl(formData: FormData): Promise<void> {
   const provider = findProvider(String(formData.get("provider") ?? ""));
   const user = await getLoggedUserAction();
   if (!user.id || !provider) return;
@@ -140,3 +141,7 @@ export async function unlinkSocialAccountAction(formData: FormData): Promise<voi
   await query.deleteLinkById(link.id);
   revalidatePath(SOCIAL_LOGIN_LINKS_PATH);
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const saveSocialLoginProviderAdminAction = wrapAction("user.saveSocialLoginProviderAdmin", saveSocialLoginProviderAdminActionImpl, { audit: true });
+export const unlinkSocialAccountAction = wrapAction("user.unlinkSocialAccount", unlinkSocialAccountActionImpl);

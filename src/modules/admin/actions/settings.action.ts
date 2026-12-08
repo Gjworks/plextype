@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { mkdir, writeFile } from "fs/promises";
 import { revalidatePath } from "next/cache";
 import { recordAudit } from "@/core/utils/audit/audit";
@@ -1011,7 +1012,7 @@ export const getPublicSitemapEntriesAction = async () => {
   }
 };
 
-export const updateSiteSettingsAdminAction = async (
+const updateSiteSettingsAdminActionImpl = async (
   formData: FormData,
 ): Promise<ActionState<SiteSettingsData>> => {
   const sessionInfo = await getUserSessionAction();
@@ -1097,7 +1098,7 @@ export const updateSiteSettingsAdminAction = async (
   }
 };
 
-export const updateSeoSettingsAdminAction = async (
+const updateSeoSettingsAdminActionImpl = async (
   formData: FormData,
 ): Promise<ActionState<SeoSettingsData>> => {
   const sessionInfo = await getUserSessionAction();
@@ -1147,7 +1148,7 @@ export const updateSeoSettingsAdminAction = async (
   }
 };
 
-export const updateSearchSettingsAdminAction = async (
+const updateSearchSettingsAdminActionImpl = async (
   formData: FormData,
 ): Promise<ActionState<SearchSettingsData>> => {
   const sessionInfo = await getUserSessionAction();
@@ -1195,3 +1196,8 @@ export const updateSearchSettingsAdminAction = async (
     };
   }
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const updateSiteSettingsAdminAction = wrapAction("admin.updateSiteSettingsAdmin", updateSiteSettingsAdminActionImpl);
+export const updateSeoSettingsAdminAction = wrapAction("admin.updateSeoSettingsAdmin", updateSeoSettingsAdminActionImpl);
+export const updateSearchSettingsAdminAction = wrapAction("admin.updateSearchSettingsAdmin", updateSearchSettingsAdminActionImpl);

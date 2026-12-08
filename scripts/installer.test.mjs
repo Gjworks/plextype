@@ -16,7 +16,7 @@ function load(file, overrides = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
   const api = {};
-  new Function('require', 'exports', output)(name => overrides[name] ?? require(name), api);
+  new Function('require', 'exports', output)(name => overrides[name] ?? (name === '@/core/action/wrapAction' ? { wrapAction: (_name, action) => action } : require(name)), api);
   return api;
 }
 const inventory = load('../src/modules/installer/actions/inventory.query.ts');

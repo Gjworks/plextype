@@ -26,6 +26,8 @@ function loader(stubs = {}) {
       },
     }).outputText;
     const localRequire = (name) => {
+      // 감싼 액션의 동작만 본다. 래퍼가 더하는 guard·트리거·감사 로그는 여기서 다루지 않는다.
+      if (name === "@/core/action/wrapAction") return { wrapAction: (_name, action) => action };
       if (Object.hasOwn(stubs, name)) return stubs[name];
       let target;
       if (name.startsWith("@/")) target = path.join(root, "src", name.slice(2));

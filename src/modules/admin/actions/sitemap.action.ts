@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { revalidatePath } from "next/cache";
 
 import { getUserSessionAction } from "@/modules/user/actions/user.action";
@@ -478,7 +479,7 @@ export const getPublicSiteNavigationAction = async (groupKey = "header-main"): P
   }
 };
 
-export const saveSiteNavigationGroupAdminAction = async (formData: FormData): Promise<ActionState<SiteNavigationAdminData>> => {
+const saveSiteNavigationGroupAdminActionImpl = async (formData: FormData): Promise<ActionState<SiteNavigationAdminData>> => {
   const sessionInfo = await getUserSessionAction();
 
   if (!sessionInfo?.data?.isAdmin) {
@@ -514,7 +515,7 @@ export const saveSiteNavigationGroupAdminAction = async (formData: FormData): Pr
   }
 };
 
-export const removeSiteNavigationGroupAdminAction = async (id: number): Promise<ActionState<SiteNavigationAdminData>> => {
+const removeSiteNavigationGroupAdminActionImpl = async (id: number): Promise<ActionState<SiteNavigationAdminData>> => {
   const sessionInfo = await getUserSessionAction();
 
   if (!sessionInfo?.data?.isAdmin) {
@@ -539,7 +540,7 @@ export const removeSiteNavigationGroupAdminAction = async (id: number): Promise<
   }
 };
 
-export const saveSiteNavigationAdminAction = async (formData: FormData): Promise<ActionState<SiteNavigationAdminData>> => {
+const saveSiteNavigationAdminActionImpl = async (formData: FormData): Promise<ActionState<SiteNavigationAdminData>> => {
   const sessionInfo = await getUserSessionAction();
 
   if (!sessionInfo?.data?.isAdmin) {
@@ -585,7 +586,7 @@ export const saveSiteNavigationAdminAction = async (formData: FormData): Promise
   }
 };
 
-export const removeSiteNavigationAdminAction = async (id: number): Promise<ActionState<SiteNavigationAdminData>> => {
+const removeSiteNavigationAdminActionImpl = async (id: number): Promise<ActionState<SiteNavigationAdminData>> => {
   const sessionInfo = await getUserSessionAction();
 
   if (!sessionInfo?.data?.isAdmin) {
@@ -610,7 +611,7 @@ export const removeSiteNavigationAdminAction = async (id: number): Promise<Actio
   }
 };
 
-export const moveSiteNavigationAdminAction = async ({
+const moveSiteNavigationAdminActionImpl = async ({
   itemId,
   groupKey,
   parentId,
@@ -655,7 +656,7 @@ export const moveSiteNavigationAdminAction = async ({
   }
 };
 
-export const reorderSiteNavigationGroupsAdminAction = async (
+const reorderSiteNavigationGroupsAdminActionImpl = async (
   orderedKeys: string[],
 ): Promise<ActionState<SiteNavigationAdminData>> => {
   const sessionInfo = await getUserSessionAction();
@@ -686,3 +687,11 @@ export const reorderSiteNavigationGroupsAdminAction = async (
     return { success: false, type: "error", message: "메뉴 그룹 정렬에 실패했습니다." };
   }
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const saveSiteNavigationGroupAdminAction = wrapAction("admin.saveSiteNavigationGroupAdmin", saveSiteNavigationGroupAdminActionImpl, { audit: true });
+export const removeSiteNavigationGroupAdminAction = wrapAction("admin.removeSiteNavigationGroupAdmin", removeSiteNavigationGroupAdminActionImpl, { audit: true });
+export const saveSiteNavigationAdminAction = wrapAction("admin.saveSiteNavigationAdmin", saveSiteNavigationAdminActionImpl, { audit: true });
+export const removeSiteNavigationAdminAction = wrapAction("admin.removeSiteNavigationAdmin", removeSiteNavigationAdminActionImpl, { audit: true });
+export const moveSiteNavigationAdminAction = wrapAction("admin.moveSiteNavigationAdmin", moveSiteNavigationAdminActionImpl, { audit: true });
+export const reorderSiteNavigationGroupsAdminAction = wrapAction("admin.reorderSiteNavigationGroupsAdmin", reorderSiteNavigationGroupsAdminActionImpl, { audit: true });

@@ -1,6 +1,7 @@
 // src/app/(extentions)/user/_actions/group.action.ts
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { requireAdmin } from "@/core/utils/auth/requireAdmin";
 import { getUserSessionAction } from "@/modules/user/actions/user.action"; // 파일 경로에 맞게 수정
 import * as query from "./group.query";
@@ -14,7 +15,7 @@ export const getGroups = async () => {
 // ==========================================
 // [유저 그룹 매핑 관련]
 // ==========================================
-export const updateUserGroup = async (userId: number, groupId: number[]) => {
+const updateUserGroupImpl = async (userId: number, groupId: number[]) => {
   if (!userId) {
     return { success: false, type: "error", message: '사용자 정보가 없습니다.', data: {} };
   }
@@ -29,7 +30,7 @@ export const updateUserGroup = async (userId: number, groupId: number[]) => {
   }
 };
 
-export const deleteUserGroup = async (userId: number) => {
+const deleteUserGroupImpl = async (userId: number) => {
   if (!userId) {
     return { success: false, type: "error", message: '사용자 정보가 없습니다.', data: {} };
   }
@@ -58,7 +59,7 @@ export async function getAllGroupRecords() {
 // ==========================================
 // [ACTION] 그룹 추가/수정 (Zod 파싱 + ActionState 적용)
 // ==========================================
-export const upsertGroup = async (formData: FormData): Promise<ActionState<GroupInfo>> => {
+const upsertGroupImpl = async (formData: FormData): Promise<ActionState<GroupInfo>> => {
   const sessionInfo = await getUserSessionAction();
 
   // 1. 관리자 권한 체크
@@ -117,7 +118,7 @@ export const upsertGroup = async (formData: FormData): Promise<ActionState<Group
 
 
 // 그룹 삭제 (Action)
-export const deleteGroup = async (groupId: number) => {
+const deleteGroupImpl = async (groupId: number) => {
   const sessionInfo = await getUserSessionAction();
 
   if (!sessionInfo?.data?.isAdmin) {
@@ -138,3 +139,9 @@ export const deleteGroup = async (groupId: number) => {
     return { success: false, type: "error", message: '그룹 삭제에 실패하였습니다.', data: {} };
   }
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const updateUserGroup = wrapAction("user.updateUserGroup", updateUserGroupImpl, { audit: true });
+export const deleteUserGroup = wrapAction("user.deleteUserGroup", deleteUserGroupImpl, { audit: true });
+export const upsertGroup = wrapAction("user.upsertGroup", upsertGroupImpl, { audit: true });
+export const deleteGroup = wrapAction("user.deleteGroup", deleteGroupImpl, { audit: true });

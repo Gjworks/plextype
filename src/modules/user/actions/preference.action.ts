@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { revalidatePath } from "next/cache";
 
 import { ActionState } from "./_type";
@@ -42,7 +43,7 @@ export async function getMyPreferenceAction(): Promise<ActionState<UserPreferenc
   };
 }
 
-export async function saveMyPreferenceAction(formData: FormData): Promise<ActionState<UserPreferenceData>> {
+async function saveMyPreferenceActionImpl(formData: FormData): Promise<ActionState<UserPreferenceData>> {
   const loggedInfo = await getLoggedUserAction();
 
   if (!loggedInfo?.id) {
@@ -76,3 +77,6 @@ export async function saveMyPreferenceAction(formData: FormData): Promise<Action
     return { success: false, type: "error", message: "개인 설정 저장에 실패했습니다." };
   }
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const saveMyPreferenceAction = wrapAction("user.saveMyPreference", saveMyPreferenceActionImpl);

@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { getUserSessionAction } from "@/modules/user/actions/user.action";
 import { getNotificationSettingsRuntimeAction } from "@/modules/notification/actions/settings.action";
 import { notificationEvents } from "@/core/utils/trigger/notificationEvents";
@@ -41,7 +42,7 @@ export async function previewBroadcastAdminAction(input: unknown): Promise<Broad
   } catch { return unavailable; }
 }
 
-export async function createBroadcastAdminAction(id: string, input: unknown, expectedCount: number): Promise<BroadcastResult<BroadcastJob>> {
+async function createBroadcastAdminActionImpl(id: string, input: unknown, expectedCount: number): Promise<BroadcastResult<BroadcastJob>> {
   const actorId = await admin();
   if (!actorId) return denied;
   let draft: BroadcastDraft;
@@ -126,3 +127,6 @@ export async function getBroadcastResultsAdminAction(id: string) {
     return { success: true as const, data: await query.broadcastResultsQuery(id) };
   } catch { return unavailable; }
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const createBroadcastAdminAction = wrapAction("notification.createBroadcastAdmin", createBroadcastAdminActionImpl, { audit: true });

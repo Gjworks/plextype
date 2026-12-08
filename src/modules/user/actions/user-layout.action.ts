@@ -1,4 +1,5 @@
 "use server";
+import { wrapAction } from "@/core/action/wrapAction";
 import { getUserSessionAction } from "./user.action";
 import {
   getSettingsByKeysQuery,
@@ -37,7 +38,7 @@ export const getUserLayoutAdminAction = async (): Promise<
   }
 };
 
-export const updateUserLayoutAdminAction = async (
+const updateUserLayoutAdminActionImpl = async (
   value: string,
 ): Promise<ActionResponse<{ userLayout: string }>> => {
   const session = await getUserSessionAction();
@@ -85,3 +86,6 @@ export const updateUserLayoutAdminAction = async (
     };
   }
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const updateUserLayoutAdminAction = wrapAction("user.updateUserLayoutAdmin", updateUserLayoutAdminActionImpl, { audit: true });

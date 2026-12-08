@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { getUserSessionAction } from "@/modules/user/actions/user.action";
 import { revalidatePath } from "next/cache";
 import { removeCommentAction } from "./comment.action";
@@ -69,7 +70,7 @@ export const getRecentCommentsAdminAction = async (
   }
 };
 
-export const removeCommentAdminAction = async (
+const removeCommentAdminActionImpl = async (
   commentId: number,
 ): Promise<ActionState<null>> => {
   const admin = await getAdminSession();
@@ -127,3 +128,6 @@ export const removeCommentAdminAction = async (
     };
   }
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const removeCommentAdminAction = wrapAction("comment.removeCommentAdmin", removeCommentAdminActionImpl, { audit: true });

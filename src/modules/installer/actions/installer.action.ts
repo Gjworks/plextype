@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { revalidatePath } from "next/cache";
 
 import { getUserSessionAction } from "@/modules/user/actions/user.action";
@@ -112,7 +113,7 @@ export async function connectStoreAdminAction(formData: FormData): Promise<Insta
   });
 }
 
-export async function disconnectStoreAdminAction(): Promise<InstallerActionResult> {
+async function disconnectStoreAdminActionImpl(): Promise<InstallerActionResult> {
   return run(async () => {
     await disconnectStore(process.cwd());
     return "Store 연결을 해제했습니다.";
@@ -141,7 +142,7 @@ export async function previewStorePackageAdminAction(productUuid: string): Promi
 // applyDatabase가 true면 설치에 이어 패키지의 스키마를 합치고 마이그레이션을 개발 DB에 적용한다.
 // 화면은 적용될 SQL을 보여 주고 확인을 받은 뒤에만 true로 부른다.
 // expected는 화면이 미리 본 패키지별 버전이다. 그 사이 Store의 버전이 바뀌었으면 설치하지 않는다.
-export async function installStorePackageAdminAction(
+async function installStorePackageAdminActionImpl(
   productUuid: string,
   options: { versionUuid?: string; expected?: Record<string, string>; applyDatabase?: boolean; overwriteLocalChanges?: boolean } = {},
 ): Promise<InstallerActionResult> {
@@ -181,7 +182,7 @@ export async function installStorePackageAdminAction(
   });
 }
 
-export async function uninstallStorePackageAdminAction(packageId: string): Promise<InstallerActionResult> {
+async function uninstallStorePackageAdminActionImpl(packageId: string): Promise<InstallerActionResult> {
   return run(async () => {
     const root = process.cwd();
     const result = await uninstallStorePackage(root, packageId);
@@ -195,7 +196,7 @@ export async function uninstallStorePackageAdminAction(packageId: string): Promi
 }
 
 // 설치한 패키지를 src/extensions로 옮겨 직접 고쳐 쓰는 내 확장으로 만든다.
-export async function adoptStorePackageAdminAction(packageId: string): Promise<InstallerActionResult> {
+async function adoptStorePackageAdminActionImpl(packageId: string): Promise<InstallerActionResult> {
   return run(async () => {
     const result = await adoptStorePackage(process.cwd(), packageId);
     return [
@@ -207,7 +208,7 @@ export async function adoptStorePackageAdminAction(packageId: string): Promise<I
 }
 
 // 가져온 확장을 포기하고 Store의 패키지를 다시 설치할 수 있는 상태로 돌린다. 폴더는 백업으로 옮긴다.
-export async function discardAdoptedPackageAdminAction(packageId: string): Promise<InstallerActionResult> {
+async function discardAdoptedPackageAdminActionImpl(packageId: string): Promise<InstallerActionResult> {
   return run(async () => {
     const result = await discardAdoptedPackage(process.cwd(), packageId);
     return `${result.packageId} 가져오기를 취소했습니다. 고쳐 쓰던 폴더는 ${result.backupPath}에 보관했습니다. Store 자료에서 다시 설치할 수 있습니다.`;
@@ -248,7 +249,7 @@ export async function previewCoreUpdateAdminAction(): Promise<InstallerCorePrevi
 // 미리 본 코어 배포본을 적용한다. conflicts는 직접 고친 파일이 새 버전과 충돌할 때 둘지("keep") 덮어쓸지("overwrite")다.
 // finish가 true면 이어서 npm install, Prisma 클라이언트 생성, 새 코어 마이그레이션의 개발 DB 적용까지 실행한다.
 // 화면은 그렇게 하겠다고 고른 경우에만 true로 부른다. 고르지 않으면 할 일로만 알린다.
-export async function applyCoreUpdateAdminAction(
+async function applyCoreUpdateAdminActionImpl(
   options: { version: string; sha256: string; conflicts?: "keep" | "overwrite"; finish?: boolean },
 ): Promise<InstallerActionResult> {
   return run(async () => {
@@ -273,3 +274,11 @@ export async function applyCoreUpdateAdminAction(
     ].filter(Boolean).join("\n\n"));
   });
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const installStorePackageAdminAction = wrapAction("installer.installStorePackageAdmin", installStorePackageAdminActionImpl, { audit: true });
+export const uninstallStorePackageAdminAction = wrapAction("installer.uninstallStorePackageAdmin", uninstallStorePackageAdminActionImpl, { audit: true });
+export const adoptStorePackageAdminAction = wrapAction("installer.adoptStorePackageAdmin", adoptStorePackageAdminActionImpl, { audit: true });
+export const discardAdoptedPackageAdminAction = wrapAction("installer.discardAdoptedPackageAdmin", discardAdoptedPackageAdminActionImpl, { audit: true });
+export const applyCoreUpdateAdminAction = wrapAction("installer.applyCoreUpdateAdmin", applyCoreUpdateAdminActionImpl, { audit: true });
+export const disconnectStoreAdminAction = wrapAction("installer.disconnectStoreAdmin", disconnectStoreAdminActionImpl, { audit: true });

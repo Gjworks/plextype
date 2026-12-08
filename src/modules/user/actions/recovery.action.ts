@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { allowRecoveryRequest } from "@/core/utils/auth/rateLimit";
 import crypto from "node:crypto";
 import { headers } from "next/headers";
@@ -53,7 +54,7 @@ const isActiveUser = (status?: string | null) => !status || status === "active";
 const genericAccountIdMessage = "입력한 이메일과 일치하는 계정이 있으면 계정 ID 안내 메일을 발송했습니다.";
 const genericPasswordMessage = "입력한 정보와 일치하는 계정이 있으면 비밀번호 재설정 메일을 발송했습니다.";
 
-export const requestAccountIdRecoveryAction = async (formData: FormData): Promise<ActionResponse<null>> => {
+const requestAccountIdRecoveryActionImpl = async (formData: FormData): Promise<ActionResponse<null>> => {
   const validation = requestAccountIdSchema.safeParse({
     email: formData.get("email"),
   });
@@ -92,7 +93,7 @@ export const requestAccountIdRecoveryAction = async (formData: FormData): Promis
   }
 };
 
-export const requestPasswordResetAction = async (formData: FormData): Promise<ActionResponse<null>> => {
+const requestPasswordResetActionImpl = async (formData: FormData): Promise<ActionResponse<null>> => {
   const validation = requestPasswordResetSchema.safeParse({
     accountId: formData.get("accountId") ?? "",
     email: formData.get("email") ?? "",
@@ -148,7 +149,7 @@ export const requestPasswordResetAction = async (formData: FormData): Promise<Ac
   }
 };
 
-export const resetPasswordAction = async (formData: FormData): Promise<ActionResponse<null>> => {
+const resetPasswordActionImpl = async (formData: FormData): Promise<ActionResponse<null>> => {
   const validation = resetPasswordSchema.safeParse({
     token: formData.get("token"),
     password: formData.get("password"),
@@ -211,3 +212,8 @@ export const resetPasswordAction = async (formData: FormData): Promise<ActionRes
     return { success: false, type: "error", message: "비밀번호 변경 중 오류가 발생했습니다." };
   }
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const requestAccountIdRecoveryAction = wrapAction("user.requestAccountIdRecovery", requestAccountIdRecoveryActionImpl);
+export const requestPasswordResetAction = wrapAction("user.requestPasswordReset", requestPasswordResetActionImpl);
+export const resetPasswordAction = wrapAction("user.resetPassword", resetPasswordActionImpl);

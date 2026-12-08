@@ -14,6 +14,8 @@ function load(file, mocks = {}) {
   const exports = {};
   new Function('require', 'exports', compiled)(name => {
     if (name === 'server-only') return {};
+    // 감싼 액션의 동작만 본다. 래퍼가 더하는 guard·트리거·감사 로그는 여기서 다루지 않는다.
+    if (name === '@/core/action/wrapAction') return { wrapAction: (_name, action) => action };
     if (name in mocks) return mocks[name];
     if (name === '@/core/seo/requestPathname') return load('src/core/seo/requestPathname.ts');
     if (name.startsWith('node:') || ['crypto', 'dayjs', 'nanoid'].includes(name)) return require(name);

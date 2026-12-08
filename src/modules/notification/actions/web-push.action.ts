@@ -1,3 +1,4 @@
+import { wrapAction } from "@/core/action/wrapAction";
 import "server-only";
 
 import webpush from "web-push";
@@ -46,7 +47,7 @@ const configureWebPush = () => {
   return true;
 };
 
-export const registerWebPushSubscriptionAction = async ({
+const registerWebPushSubscriptionActionImpl = async ({
   userId,
   endpoint,
   p256dh,
@@ -67,7 +68,7 @@ export const registerWebPushSubscriptionAction = async ({
   return { success: true };
 };
 
-export const unregisterWebPushSubscriptionAction = async (userId: number, endpoint: string) => {
+const unregisterWebPushSubscriptionActionImpl = async (userId: number, endpoint: string) => {
   await deleteWebPushSubscriptionQuery(userId, endpoint);
   return { success: true };
 };
@@ -194,3 +195,7 @@ export const getWebPushRuntimeStatusAction = async (currentOrigin?: string) => {
     },
   };
 };
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const registerWebPushSubscriptionAction = wrapAction("notification.registerWebPushSubscription", registerWebPushSubscriptionActionImpl);
+export const unregisterWebPushSubscriptionAction = wrapAction("notification.unregisterWebPushSubscription", unregisterWebPushSubscriptionActionImpl);

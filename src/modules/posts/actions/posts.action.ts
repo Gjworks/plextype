@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import * as query from "./posts.query";
@@ -49,7 +50,7 @@ export async function getModuleInfoAction(
 // ==========================================
 // [ACTION - Posts] 게시판 자체(모듈) 설정 저장 (권한 동시 처리)
 // ==========================================
-export async function savePostsAdminAction(
+async function savePostsAdminActionImpl(
   formData: FormData,
   paths?: string,
 ): Promise<ActionState<number>> {
@@ -247,7 +248,7 @@ export async function getModuleByIdAdminAction(
   }
 }
 
-export async function removePostsAdminAction(
+async function removePostsAdminActionImpl(
   ids: number[],
   paths?: string,
 ): Promise<ActionState<null>> {
@@ -277,7 +278,7 @@ export async function removePostsAdminAction(
   }
 }
 
-export async function savePostConfigAdminAction(
+async function savePostConfigAdminActionImpl(
   mid: string,
   extraFields: ExtraFieldConfig[],
 ) {
@@ -303,3 +304,8 @@ export async function savePostConfigAdminAction(
     };
   }
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const savePostsAdminAction = wrapAction("posts.savePostsAdmin", savePostsAdminActionImpl, { audit: true });
+export const removePostsAdminAction = wrapAction("posts.removePostsAdmin", removePostsAdminActionImpl, { audit: true });
+export const savePostConfigAdminAction = wrapAction("posts.savePostConfigAdmin", savePostConfigAdminActionImpl, { audit: true });

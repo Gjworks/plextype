@@ -1,5 +1,6 @@
 "use server";
 
+import { wrapAction } from "@/core/action/wrapAction";
 import { revalidatePath } from "next/cache";
 import { getUserSessionAction } from "@/modules/user/actions/user.action";
 import { upsertSettingsQuery } from "@/core/utils/settings/settings.query";
@@ -17,7 +18,7 @@ export async function getMailSettingsAdminAction(): Promise<{ success: boolean; 
   }
 }
 
-export async function updateMailSettingsAdminAction(form: FormData) {
+async function updateMailSettingsAdminActionImpl(form: FormData) {
   const session = await getUserSessionAction();
   if (!session?.data?.isAdmin) return { success: false, message: "관리자 권한이 필요합니다." };
   try {
@@ -50,3 +51,6 @@ export async function updateMailSettingsAdminAction(form: FormData) {
     return { success: false, message: "메일 설정을 저장하지 못했습니다." };
   }
 }
+
+// 확장이 액션 이름으로 guard와 트리거를 붙일 수 있게 감싼다(src/core/action/wrapAction.ts). 이벤트 이름은 바꾸지 않는다.
+export const updateMailSettingsAdminAction = wrapAction("admin.updateMailSettingsAdmin", updateMailSettingsAdminActionImpl, { audit: true });
