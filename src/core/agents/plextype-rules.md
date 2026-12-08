@@ -193,6 +193,7 @@
 ## 검증
 
 - 코드 수정 후 가능한 범위에서 빌드, 타입 검사, 테스트 중 적절한 검증을 실행한다.
+- guard·filter·트리거·작업을 만들거나 고치면 같은 폴더에 `*.test.mjs`를 두고 `scripts/test-kit.mjs`의 `loadTs`·`runGuards`·`applyFilters`·`fireTrigger`·`runJob`으로 검증한다(`node --test "src/extensions/**/*.test.mjs"`).
 - 확장 라우트 변경 시 `npm run extensions:sync`, `npm run extensions:check`, `npm run extensions:test`를 실행한다.
 - TypeScript는 `npx tsc --noEmit --incremental false`, 프로덕션 빌드는 `npm run build`로 확인한다. 환경 문제로 Webpack 대체 검증을 했다면 `npm run build -- --webpack` 사용 여부를 보고한다.
 - Prisma schema를 변경했다면 schema sync와 client generate가 필요한지 확인한다.

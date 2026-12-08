@@ -346,6 +346,29 @@ await recordAudit({ action: "store.product.reject", targetType: "product", targe
 - 기록에 실패해도 원래 동작은 실패하지 않으며 실패는 서버 로그(`audit.record_failed`)에 남습니다.
 - `recordAudit`은 `src/core/utils/audit/audit.ts`에 있습니다.
 
+### 확장 테스트
+
+guard·filter·트리거·작업은 `scripts/test-kit.mjs`로 서버와 DB 없이 테스트합니다. `loadTs`가 TypeScript 파일을 불러오고, 그 파일이 가져오는 모듈은 테스트가 넘긴 값으로 바뀝니다. 넘기지 않은 모듈을 가져오면 테스트가 실패하므로 실제 DB나 외부 서비스에 닿지 않습니다.
+
+```js
+// src/extensions/shop/hooks.test.mjs
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadTs, runGuards } from "../../../scripts/test-kit.mjs";
+
+test("주문이 많은 회원의 댓글을 막는다", async () => {
+  const hooks = loadTs("src/extensions/shop/hooks.ts", { "./actions/shop.query": { countOrders: async () => 9 } }).default;
+  const result = await runGuards(hooks, "comment.saving", { input: { content: "안녕" }, viewer: { id: 1 } });
+  assert.equal(result?.message, "잠시 후 다시 써주세요.");
+});
+```
+
+```bash
+node --test "src/extensions/**/*.test.mjs"
+```
+
+`applyFilters`, `fireTrigger`, `runJob`과 테스트 중의 로그를 담는 `logs`도 같은 파일에서 내보냅니다.
+
 ### 요청 단계 접근 제어 확장
 
 `src/proxy.ts`는 코어 proxy(`src/core/proxy/defaultProxy.ts`)에 `@extensions/proxy`를 연결합니다. 이 경로는 `src/extensions/proxy.ts`가 있으면 그 파일을, 없으면 확장이 없는 코어 기본값(`src/core/proxy/defaultProxyExtension.ts`)을 가리키므로 파일을 만들기만 하면 적용됩니다.
@@ -495,7 +518,7 @@ npm run prisma:generate
 npm run build
 npm run extensions:check
 node --test scripts/sync-prisma.test.mjs scripts/prepare-plextype.test.mjs
-node --test scripts/core-lock.test.mjs scripts/trigger-queue.test.mjs scripts/wrap-action.test.mjs
+node --test scripts/core-lock.test.mjs scripts/trigger-queue.test.mjs scripts/wrap-action.test.mjs scripts/test-kit.test.mjs
 node --test scripts/define-action.test.mjs scripts/hooks.test.mjs scripts/logger.test.mjs scripts/permission-settings.test.mjs scripts/job.test.mjs
 ```
 
