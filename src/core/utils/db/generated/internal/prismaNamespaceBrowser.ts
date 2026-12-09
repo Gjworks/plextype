@@ -75,6 +75,12 @@ export const ModelName = {
   ApiToken: 'ApiToken',
   SocialLoginAccount: 'SocialLoginAccount',
   AuditLog: 'AuditLog',
+  IssueProject: 'IssueProject',
+  Issue: 'Issue',
+  IssueLabel: 'IssueLabel',
+  IssueLabelLink: 'IssueLabelLink',
+  IssueMilestone: 'IssueMilestone',
+  IssueComment: 'IssueComment',
   ServiceDeployInstance: 'ServiceDeployInstance',
   ServiceDeployJob: 'ServiceDeployJob'
 } as const
@@ -470,6 +476,85 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const IssueProjectScalarFieldEnum = {
+  id: 'id',
+  key: 'key',
+  name: 'name',
+  description: 'description',
+  visibility: 'visibility',
+  archived: 'archived',
+  nextNumber: 'nextNumber',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IssueProjectScalarFieldEnum = (typeof IssueProjectScalarFieldEnum)[keyof typeof IssueProjectScalarFieldEnum]
+
+
+export const IssueScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  number: 'number',
+  title: 'title',
+  content: 'content',
+  status: 'status',
+  priority: 'priority',
+  authorId: 'authorId',
+  assigneeId: 'assigneeId',
+  milestoneId: 'milestoneId',
+  closedAt: 'closedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
+
+
+export const IssueLabelScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  name: 'name',
+  color: 'color'
+} as const
+
+export type IssueLabelScalarFieldEnum = (typeof IssueLabelScalarFieldEnum)[keyof typeof IssueLabelScalarFieldEnum]
+
+
+export const IssueLabelLinkScalarFieldEnum = {
+  issueId: 'issueId',
+  labelId: 'labelId'
+} as const
+
+export type IssueLabelLinkScalarFieldEnum = (typeof IssueLabelLinkScalarFieldEnum)[keyof typeof IssueLabelLinkScalarFieldEnum]
+
+
+export const IssueMilestoneScalarFieldEnum = {
+  id: 'id',
+  projectId: 'projectId',
+  title: 'title',
+  description: 'description',
+  dueDate: 'dueDate',
+  closedAt: 'closedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IssueMilestoneScalarFieldEnum = (typeof IssueMilestoneScalarFieldEnum)[keyof typeof IssueMilestoneScalarFieldEnum]
+
+
+export const IssueCommentScalarFieldEnum = {
+  id: 'id',
+  issueId: 'issueId',
+  authorId: 'authorId',
+  kind: 'kind',
+  content: 'content',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IssueCommentScalarFieldEnum = (typeof IssueCommentScalarFieldEnum)[keyof typeof IssueCommentScalarFieldEnum]
 
 
 export const ServiceDeployInstanceScalarFieldEnum = {

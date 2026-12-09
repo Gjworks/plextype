@@ -138,6 +138,36 @@ export type SocialLoginAccount = Prisma.SocialLoginAccountModel
  */
 export type AuditLog = Prisma.AuditLogModel
 /**
+ * Model IssueProject
+ * 
+ */
+export type IssueProject = Prisma.IssueProjectModel
+/**
+ * Model Issue
+ * 
+ */
+export type Issue = Prisma.IssueModel
+/**
+ * Model IssueLabel
+ * 
+ */
+export type IssueLabel = Prisma.IssueLabelModel
+/**
+ * Model IssueLabelLink
+ * 
+ */
+export type IssueLabelLink = Prisma.IssueLabelLinkModel
+/**
+ * Model IssueMilestone
+ * 
+ */
+export type IssueMilestone = Prisma.IssueMilestoneModel
+/**
+ * Model IssueComment
+ * 
+ */
+export type IssueComment = Prisma.IssueCommentModel
+/**
  * Model ServiceDeployInstance
  * 
  */
