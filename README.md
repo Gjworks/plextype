@@ -67,7 +67,7 @@
 Node.js 26, PostgreSQL, Redis가 필요합니다. `npm run setup`이 질문에 답한 값으로 `.env`를 만들고, 패키지 설치, 마이그레이션, Prisma Client 생성, 관리자 계정 seed까지 실행합니다.
 
 ```bash
-git clone git@github.com:Gjworks/plextype.git
+git clone --no-tags git@github.com:Gjworks/plextype.git
 cd plextype
 npm run setup
 npm run dev
@@ -439,7 +439,8 @@ export const proxyExtension: ProxyExtension = async (request, { getSession }) =>
 - 다음 버전은 지난 태그 이후 커밋 메시지의 `fix:`(패치), `feat:`(마이너) 접두사로 정합니다. 접두사를 쓰지 않는 프로젝트는 `npm run release -- 1.2.0`처럼 버전을 직접 줍니다.
 - 프로젝트 릴리스는 `main`에 직접 쌓인 커밋만 봅니다(`--first-parent`). `git merge upstream/main`으로 들어온 코어 커밋은 프로젝트의 변경 이력과 다음 버전 계산에 들어가지 않습니다. 코어를 `rebase`로 받으면 코어 커밋이 프로젝트 이력에 직접 쌓여 이 구분이 되지 않으므로 `merge`를 씁니다.
 - 프로젝트는 `CHANGELOG.md`와 `src/core/plextype.json`을 고치지 않습니다. 둘은 코어 병합으로만 바뀝니다.
-- 프로젝트의 태그와 Plextype의 태그는 둘 다 `v<버전>` 모양이라, 코어를 받을 때 태그는 가져오지 않습니다("코어 업데이트 받기" 참고).
+- Plextype의 릴리스 태그(코어 버전)는 원본과 Plextype 저장소에만 둡니다. 프로젝트의 태그도 `v<버전>` 모양이라 섞이면 구분할 수 없으므로, 코어를 받을 때 태그는 가져오지 않습니다("코어 업데이트 받기" 참고).
+- 프로젝트에서 `npm run release`를 실행하면 release-it을 부르기 전에, 이름과 해시가 Plextype 저장소의 태그와 같은 태그를 로컬에서 지우고 `remote.upstream.tagOpt`를 `--no-tags`로 맞춥니다. 대조는 `upstream` 리모트(없으면 `https://github.com/Gjworks/plextype.git`)의 태그 목록으로 하며, 목록을 가져오지 못하면 릴리스를 멈춥니다. 이미 `origin`에 올라간 Plextype 태그는 지우지 않고 지우는 명령만 출력합니다.
 
 ## DB 스키마와 마이그레이션
 
@@ -508,7 +509,7 @@ npm install
 npm run prisma:generate
 ```
 
-`tagOpt --no-tags`는 Plextype의 릴리스 태그가 프로젝트 태그와 섞이지 않게 합니다. 받은 코어의 버전은 `src/core/plextype.json`에서 확인합니다. 이 설정 전에 받아 둔 Plextype 태그(`v0.5.0` 이후)가 남아 있으면 앱 버전이 같은 번호에 도달할 때 태그 생성이 실패하므로, 받아 둔 태그를 `git tag -d <태그>`로 지웁니다. 앱 버전을 높은 번호에서 시작하는 것으로는 피할 수 없습니다: Plextype의 버전도 계속 올라갑니다.
+`tagOpt --no-tags`는 Plextype의 릴리스 태그가 프로젝트 태그와 섞이지 않게 합니다. 받은 코어의 버전은 `src/core/plextype.json`에서 확인합니다. `git clone`은 태그도 함께 받으므로 배포판을 처음 받을 때는 `git clone --no-tags`를 씁니다. 그래도 남아 있는 Plextype 태그는 `npm run release`가 릴리스 전에 지웁니다("릴리스" 참고).
 
 병합 뒤 새 마이그레이션이 있으면 개발 DB에는 `npm run migrate:dev`, 운영 DB에는 배포 과정의 `prisma migrate deploy`로 적용합니다. 코어 파일은 잠겨 있어 프로젝트에서 고칠 수 없으므로("코어 잠금") 변경은 확장에 둡니다.
 

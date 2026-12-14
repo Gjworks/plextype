@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { writeCoreVersion } from './write-core-version.mjs';
-import { isPlextypeSource, releaseArgs, sourceMarker } from './release.mjs';
+import { isPlextypeSource, parseTagRefs, plextypeTagNames, releaseArgs, sourceMarker } from './release.mjs';
 import { setAppName } from './set-app-name.mjs';
 import { findMissingWorkspaceDeps } from './check-workspace-deps.mjs';
 
@@ -104,4 +104,17 @@ test('prebuild finds extension packages that were not installed', t => {
   fs.mkdirSync(path.join(dir, 'src/extensions/node_modules/@scope/pkg'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'src/extensions/node_modules/@scope/pkg/package.json'), '{}');
   assert.deepEqual(findMissingWorkspaceDeps(dir), []);
+});
+
+test('only tags that match a Plextype tag by name and hash are treated as Plextype tags', () => {
+  const a = 'a'.repeat(40);
+  const b = 'b'.repeat(40);
+  const c = 'c'.repeat(40);
+  // 주석 태그는 태그 객체(a)와 커밋(b) 두 줄로 나온다.
+  const plextype = parseTagRefs(`${a}\trefs/tags/v0.8.11\n${b}\trefs/tags/v0.8.11^{}\n${c}\trefs/tags/v0.9.0\nnot a ref line\n`);
+  assert.deepEqual([...plextype], [['v0.8.11', [a, b]], ['v0.9.0', [c]]]);
+
+  // 프로젝트가 같은 번호로 만든 태그(다른 커밋)와 프로젝트만의 태그는 남긴다.
+  const local = parseTagRefs(`${b} refs/tags/v0.8.11\n${a} refs/tags/v0.9.0\n${c} refs/tags/v0.2.0\n`);
+  assert.deepEqual(plextypeTagNames(local, plextype), ['v0.8.11']);
 });
