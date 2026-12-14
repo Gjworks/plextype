@@ -9,6 +9,7 @@ import { ConfirmDialogHost } from "@/core/components/confirm/ConfirmDialog";
 import RealtimeNotificationListener from "@/core/components/toast/RealtimeNotificationListener";
 import { getRouteSeoMetadata } from "@/core/utils/helper/matadata";
 import SiteJsonLd from "@/core/components/seo/SiteJsonLd";
+import InlineScript from "@/core/components/InlineScript";
 import UserPreferenceBootstrap from "@/core/providers/UserPreferenceBootstrap";
 import PwaWebPushBootstrap from "@/core/providers/PwaWebPushBootstrap";
 import { cookies } from "next/headers";
@@ -115,7 +116,7 @@ export default async function RootLayout({ children }) {
         <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark-32x32.png" media="(prefers-color-scheme: dark)" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-dark-16x16.png" media="(prefers-color-scheme: dark)" />
-        <script dangerouslySetInnerHTML={{ __html: faviconThemeScript }} />
+        <InlineScript html={faviconThemeScript} />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -124,7 +125,7 @@ export default async function RootLayout({ children }) {
         <meta name="apple-mobile-web-app-status-bar-style" content={themePreference === "dark" ? "black-translucent" : "default"} />
         <meta name="theme-color" content={themePreference === "dark" ? APP_THEME_COLORS.dark : APP_THEME_COLORS.light} />
         <meta name="msapplication-TileColor" content={themePreference === "dark" ? APP_THEME_COLORS.dark : APP_THEME_COLORS.light} />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <InlineScript html={themeInitScript} />
         <SiteJsonLd />
       </head>
       <body>
