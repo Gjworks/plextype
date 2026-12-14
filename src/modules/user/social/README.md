@@ -95,6 +95,7 @@ export const socialProviders: ProviderDefinition[] = [discord];
   기존 회원은 로그인한 뒤 연결·해제 화면(`/user/social-login`)에서 직접 연결합니다.
 - **연결 해제**: 소셜 로그인으로 만든 계정의 연결은 해제할 수 없습니다. 비밀번호를 모르는 계정이라 로그인할 방법이 없어집니다.
 - **회원 삭제**: 회원을 지우는 `removeUser`(`actions/user.ts`)가 그 회원의 연결도 지웁니다.
+- **회원 탈퇴**: 가입 방식과 상관없이 확인 문구(`ACCOUNT_DELETION_CONFIRM_TEXT`)를 입력해 탈퇴합니다. 소셜 로그인으로 만든 계정은 비밀번호를 알 수 없어 비밀번호로 확인하지 않습니다.
 
 ## 구성
 

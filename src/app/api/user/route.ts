@@ -89,7 +89,7 @@ export async function PUT(request: NextRequest): Promise<Response> {
 
 /**
  * [DELETE] 회원 탈퇴
- * - 비밀번호 확인 및 계정 삭제 로직이 포함된 removeMyAccount를 사용합니다.
+ * - 확인 문구 검사와 계정 삭제는 removeMyAccount가 맡는다.
  */
 export async function DELETE(request: NextRequest): Promise<Response> {
   try {

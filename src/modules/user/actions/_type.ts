@@ -122,7 +122,6 @@ export const SessionSchema = z.object({
 });
 export type LoggedParams = z.infer<typeof SessionSchema>;
 
-export const PasswordVerifySchema = z.object({
-  password: z.string().min(1, "비밀번호를 입력해주세요."),
-});
-export type PasswordVerifyParams = z.infer<typeof PasswordVerifySchema>;
+// 탈퇴 전에 회원이 그대로 입력해야 하는 확인 문구. 실수로 탈퇴하는 일을 막는 용도다.
+// 비밀번호로 확인하지 않는 것은 소셜 로그인으로 만든 계정의 회원이 자기 비밀번호를 알 수 없기 때문이다.
+export const ACCOUNT_DELETION_CONFIRM_TEXT = "탈퇴합니다";

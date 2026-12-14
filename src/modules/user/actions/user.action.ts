@@ -6,7 +6,7 @@ import { revokeUserSessions } from "@/core/utils/auth/jwtAuth";
 import { withoutCredentials } from "@/core/utils/auth/safeUser";
 import { hashedPassword, verifyPassword } from "@utils/auth/password";
 import { saveUser, removeUser, getUserList, decodeUserToken, getUserSession } from "./user";
-import { ActionState, UserUpsertSchema, PasswordChangeSchema, UserListParams, UserListSchema, UserListResponseData, LoggedParams, UserInfo, UserParams, PasswordVerifySchema } from "./_type";
+import { ActionState, UserUpsertSchema, PasswordChangeSchema, UserListParams, UserListSchema, UserListResponseData, LoggedParams, UserInfo, UserParams, ACCOUNT_DELETION_CONFIRM_TEXT } from "./_type";
 import * as query from "./user.query"; // 분리된 쿼리 함수 임포트
 import { validateForm } from "@utils/validation/formValidator";
 import { revalidatePath } from "next/cache";
@@ -527,17 +527,8 @@ export async function changePassword(formData: FormData): Promise<ActionState<nu
   }
 }
 
+// formData: `confirmText`(ACCOUNT_DELETION_CONFIRM_TEXT와 같은 값).
 export async function removeMyAccount(formData: FormData): Promise<ActionState<null>> {
-  const formPayload = {
-    password: formData.get("password") || "",
-  };
-
-  // 🛡️ [1차 방어선] Zod 검사 (값이 비어있는지만 체크)
-  const validation = validateForm(PasswordVerifySchema, formPayload);
-  if (!validation.isValid) return validation.errorResponse;
-
-  const data = validation.data;
-
   try {
     const authSettings = await getAuthSettingsRuntimeAction();
     if (!authSettings.accountDeletionEnabled) {
@@ -549,28 +540,18 @@ export async function removeMyAccount(formData: FormData): Promise<ActionState<n
       return { success: false, type: "error", message: "로그인 정보가 없습니다." };
     }
 
-    // DB에서 내 계정 정보 가져오기
     const user = await query.findUserFullById(loggedInfo.id);
     if (!user) {
       return { success: false, type: "error", message: "사용자를 찾을 수 없습니다." };
     }
 
-    // 🛡️ [2차 방어선] 비밀번호 일치 여부 확인!
-    const isMatch = await verifyPassword(data.password, user.password);
-    if (!isMatch) {
-      // 🎯 비밀번호가 틀리면 인풋창으로 포커스를 보내기 위해 fieldErrors를 쏴줍니다!
-      return {
-        success: false,
-        type: "error",
-        message: "비밀번호가 일치하지 않습니다.",
-        fieldErrors: { password: "비밀번호가 일치하지 않습니다." }
-      };
+    if (String(formData.get("confirmText") || "").trim() !== ACCOUNT_DELETION_CONFIRM_TEXT) {
+      const message = `확인 문구 "${ACCOUNT_DELETION_CONFIRM_TEXT}"를 입력해주세요.`;
+      return { success: false, type: "error", message, fieldErrors: { confirmText: message } };
     }
 
-    // 🌟 모든 검증 통과! DB에서 삭제 처리 (기존에 만들어두신 query.deleteUser 재활용!)
-    await query.deleteUser(user.id);
+    await removeUser(user.id);
 
-    // 🌟 안전하게 로그아웃 (쿠키 파기)
     const cookieStore = await cookies();
     cookieStore.delete("refreshToken");
     cookieStore.delete("accessToken");
@@ -579,41 +560,5 @@ export async function removeMyAccount(formData: FormData): Promise<ActionState<n
   } catch (error: any) {
     console.error("deleteMyAccount Error:", error);
     return { success: false, type: "error", message: "탈퇴 처리 중 서버 오류가 발생했습니다." };
-  }
-}
-
-export async function verifyMyPassword(password: string): Promise<ActionState<null>> {
-  // 💡 1. 빈 값일 때도 fieldErrors를 던져주도록 수정했습니다!
-  if (!password) {
-    return {
-      success: false,
-      type: "error",
-      message: "비밀번호를 입력해주세요.",
-      fieldErrors: { password: "비밀번호를 입력해주세요." } // 🎯 프론트 포커스용!
-    };
-  }
-
-  try {
-    const loggedInfo = await getLoggedUserAction();
-    if (!loggedInfo || !loggedInfo.id) {
-      return { success: false, type: "error", message: "로그인 정보가 없습니다." };
-    }
-
-    const user = await query.findUserFullById(loggedInfo.id);
-    if (!user) return { success: false, type: "error", message: "사용자를 찾을 수 없습니다." };
-
-    const isMatch = await verifyPassword(password, user.password);
-    if (!isMatch) {
-      return {
-        success: false,
-        type: "error",
-        message: "비밀번호가 일치하지 않습니다.",
-        fieldErrors: { password: "비밀번호가 일치하지 않습니다." } // 🎯 텍스트 통일
-      };
-    }
-
-    return { success: true, type: "success", message: "비밀번호가 확인되었습니다. 탈퇴를 진행하실 수 있습니다." };
-  } catch (error: any) {
-    return { success: false, type: "error", message: "서버 오류가 발생했습니다." };
   }
 }

@@ -9,8 +9,8 @@ import Alert from "@components/message/Alert";
 import Button from "@components/button/Button";
 import InputField from "@components/form/InputField";
 import HeaderUser from "@/modules/user/tpl/default/header";
-import { removeMyAccount, verifyMyPassword } from "@/modules/user/actions/user.action";
-import { UserInfo } from "@/modules/user/actions/_type";
+import { removeMyAccount } from "@/modules/user/actions/user.action";
+import { ACCOUNT_DELETION_CONFIRM_TEXT, UserInfo } from "@/modules/user/actions/_type";
 
 type Props = {
   initialUser: UserInfo;
@@ -22,21 +22,6 @@ const UserDelete = ({ initialUser }: Props) => {
   const formRef = useRef<HTMLFormElement>(null);
   const [message, setMessage] = useState<{ type: string; text: string } | null>(null);
   const [isVerified, setIsVerified] = useState(false);
-
-  const verifyMutation = useMutation({
-    mutationFn: async (password: string) => await verifyMyPassword(password),
-    onSuccess: (res) => {
-      if (!res.success) {
-        setIsVerified(false);
-        setMessage({ type: res.type || "error", text: res.message });
-        formRef.current?.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
-        return;
-      }
-
-      setIsVerified(true);
-      setMessage({ type: "success", text: res.message });
-    },
-  });
 
   const deleteMutation = useMutation({
     mutationFn: async (formData: FormData) => await removeMyAccount(formData),
@@ -56,16 +41,18 @@ const UserDelete = ({ initialUser }: Props) => {
     setMessage(null);
 
     const formData = new FormData(event.currentTarget);
-    const password = String(formData.get("password") || "");
+    const value = String(formData.get("confirmText") || "");
 
-    if (!password.trim()) {
-      setMessage({ type: "error", text: "비밀번호를 입력해주세요." });
-      formRef.current?.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+    if (value.trim() !== ACCOUNT_DELETION_CONFIRM_TEXT) {
+      setIsVerified(false);
+      setMessage({ type: "error", text: `확인 문구 "${ACCOUNT_DELETION_CONFIRM_TEXT}"를 입력해주세요.` });
+      formRef.current?.querySelector<HTMLInputElement>('input[name="confirmText"]')?.focus();
       return;
     }
 
     if (!isVerified) {
-      verifyMutation.mutate(password);
+      setIsVerified(true);
+      setMessage({ type: "success", text: "확인되었습니다. 탈퇴를 진행하실 수 있습니다." });
       return;
     }
 
@@ -84,7 +71,7 @@ const UserDelete = ({ initialUser }: Props) => {
               <div className="text-xs uppercase tracking-[0.18em] text-gray-400 dark:text-dark-500">Account removal</div>
               <h1 className="mt-3 text-3xl font-medium tracking-[-0.045em] text-gray-950 dark:text-dark-100">회원 탈퇴</h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-dark-400">
-                {initialUser.nickName} 계정을 삭제하기 전에 비밀번호를 확인합니다. 탈퇴 후 계정 정보는 복구할 수 없습니다.
+                {initialUser.nickName} 계정을 삭제하기 전에 확인 문구 &quot;{ACCOUNT_DELETION_CONFIRM_TEXT}&quot;를 입력받습니다. 탈퇴 후 계정 정보는 복구할 수 없습니다.
               </p>
             </div>
 
@@ -110,10 +97,10 @@ const UserDelete = ({ initialUser }: Props) => {
                   본인 확인
                 </div>
                 <InputField
-                  inputTitle="현재 비밀번호"
-                  type="password"
-                  name="password"
-                  placeholder="비밀번호"
+                  inputTitle="확인 문구"
+                  type="text"
+                  name="confirmText"
+                  placeholder={ACCOUNT_DELETION_CONFIRM_TEXT}
                   onChange={() => {
                     if (isVerified) {
                       setIsVerified(false);
@@ -130,11 +117,11 @@ const UserDelete = ({ initialUser }: Props) => {
               </Button>
               <Button
                 type="submit"
-                isLoading={verifyMutation.isPending || deleteMutation.isPending}
+                isLoading={deleteMutation.isPending}
                 icon={isVerified ? <Trash2 size={15} /> : <KeyRound size={15} />}
                 className={isVerified ? "!border-red-200 !text-red-500 hover:!border-red-300 hover:!bg-red-50" : ""}
               >
-                {isVerified ? "탈퇴하기" : "비밀번호 확인"}
+                {isVerified ? "탈퇴하기" : "문구 확인"}
               </Button>
             </div>
           </form>
