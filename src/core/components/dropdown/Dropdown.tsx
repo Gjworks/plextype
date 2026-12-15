@@ -80,6 +80,13 @@ const Dropdown = ({ state, close, children, align, className = "mt-2" }: Dropdow
     if (!anchor || !dropdown) return;
 
     const place = () => {
+      // 기준 요소가 화면에 그려지지 않으면(예: 화면 폭에 따라 display: none인 쪽에 둔 같은 메뉴) 메뉴도 보이지 않게 둔다.
+      // 메뉴는 body에 그리므로 기준 요소가 숨겨져도 따라 숨지 않고, 좌표가 0이라 화면 왼쪽 위에 뜬다.
+      if (anchor.getClientRects().length === 0) {
+        setPosition(null);
+        return;
+      }
+
       const rect = anchor.getBoundingClientRect();
       const width = dropdown.offsetWidth;
       const maxLeft = window.innerWidth - VIEWPORT_PADDING - width;
