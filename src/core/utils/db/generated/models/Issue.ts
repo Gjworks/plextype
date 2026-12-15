@@ -28,8 +28,6 @@ export type AggregateIssue = {
 
 export type IssueAvgAggregateOutputType = {
   id: number | null
-  projectId: number | null
-  number: number | null
   authorId: number | null
   assigneeId: number | null
   milestoneId: number | null
@@ -37,8 +35,6 @@ export type IssueAvgAggregateOutputType = {
 
 export type IssueSumAggregateOutputType = {
   id: number | null
-  projectId: number | null
-  number: number | null
   authorId: number | null
   assigneeId: number | null
   milestoneId: number | null
@@ -46,8 +42,6 @@ export type IssueSumAggregateOutputType = {
 
 export type IssueMinAggregateOutputType = {
   id: number | null
-  projectId: number | null
-  number: number | null
   title: string | null
   content: string | null
   status: string | null
@@ -62,8 +56,6 @@ export type IssueMinAggregateOutputType = {
 
 export type IssueMaxAggregateOutputType = {
   id: number | null
-  projectId: number | null
-  number: number | null
   title: string | null
   content: string | null
   status: string | null
@@ -78,8 +70,6 @@ export type IssueMaxAggregateOutputType = {
 
 export type IssueCountAggregateOutputType = {
   id: number
-  projectId: number
-  number: number
   title: number
   content: number
   status: number
@@ -96,8 +86,6 @@ export type IssueCountAggregateOutputType = {
 
 export type IssueAvgAggregateInputType = {
   id?: true
-  projectId?: true
-  number?: true
   authorId?: true
   assigneeId?: true
   milestoneId?: true
@@ -105,8 +93,6 @@ export type IssueAvgAggregateInputType = {
 
 export type IssueSumAggregateInputType = {
   id?: true
-  projectId?: true
-  number?: true
   authorId?: true
   assigneeId?: true
   milestoneId?: true
@@ -114,8 +100,6 @@ export type IssueSumAggregateInputType = {
 
 export type IssueMinAggregateInputType = {
   id?: true
-  projectId?: true
-  number?: true
   title?: true
   content?: true
   status?: true
@@ -130,8 +114,6 @@ export type IssueMinAggregateInputType = {
 
 export type IssueMaxAggregateInputType = {
   id?: true
-  projectId?: true
-  number?: true
   title?: true
   content?: true
   status?: true
@@ -146,8 +128,6 @@ export type IssueMaxAggregateInputType = {
 
 export type IssueCountAggregateInputType = {
   id?: true
-  projectId?: true
-  number?: true
   title?: true
   content?: true
   status?: true
@@ -249,8 +229,6 @@ export type IssueGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 
 export type IssueGroupByOutputType = {
   id: number
-  projectId: number
-  number: number
   title: string
   content: string
   status: string
@@ -288,8 +266,6 @@ export type IssueWhereInput = {
   OR?: Prisma.IssueWhereInput[]
   NOT?: Prisma.IssueWhereInput | Prisma.IssueWhereInput[]
   id?: Prisma.IntFilter<"Issue"> | number
-  projectId?: Prisma.IntFilter<"Issue"> | number
-  number?: Prisma.IntFilter<"Issue"> | number
   title?: Prisma.StringFilter<"Issue"> | string
   content?: Prisma.StringFilter<"Issue"> | string
   status?: Prisma.StringFilter<"Issue"> | string
@@ -300,7 +276,6 @@ export type IssueWhereInput = {
   closedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
-  project?: Prisma.XOR<Prisma.IssueProjectScalarRelationFilter, Prisma.IssueProjectWhereInput>
   milestone?: Prisma.XOR<Prisma.IssueMilestoneNullableScalarRelationFilter, Prisma.IssueMilestoneWhereInput> | null
   labels?: Prisma.IssueLabelLinkListRelationFilter
   comments?: Prisma.IssueCommentListRelationFilter
@@ -308,8 +283,6 @@ export type IssueWhereInput = {
 
 export type IssueOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-  number?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -320,7 +293,6 @@ export type IssueOrderByWithRelationInput = {
   closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  project?: Prisma.IssueProjectOrderByWithRelationInput
   milestone?: Prisma.IssueMilestoneOrderByWithRelationInput
   labels?: Prisma.IssueLabelLinkOrderByRelationAggregateInput
   comments?: Prisma.IssueCommentOrderByRelationAggregateInput
@@ -328,12 +300,9 @@ export type IssueOrderByWithRelationInput = {
 
 export type IssueWhereUniqueInput = Prisma.AtLeast<{
   id?: number
-  projectId_number?: Prisma.IssueProjectIdNumberCompoundUniqueInput
   AND?: Prisma.IssueWhereInput | Prisma.IssueWhereInput[]
   OR?: Prisma.IssueWhereInput[]
   NOT?: Prisma.IssueWhereInput | Prisma.IssueWhereInput[]
-  projectId?: Prisma.IntFilter<"Issue"> | number
-  number?: Prisma.IntFilter<"Issue"> | number
   title?: Prisma.StringFilter<"Issue"> | string
   content?: Prisma.StringFilter<"Issue"> | string
   status?: Prisma.StringFilter<"Issue"> | string
@@ -344,16 +313,13 @@ export type IssueWhereUniqueInput = Prisma.AtLeast<{
   closedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
-  project?: Prisma.XOR<Prisma.IssueProjectScalarRelationFilter, Prisma.IssueProjectWhereInput>
   milestone?: Prisma.XOR<Prisma.IssueMilestoneNullableScalarRelationFilter, Prisma.IssueMilestoneWhereInput> | null
   labels?: Prisma.IssueLabelLinkListRelationFilter
   comments?: Prisma.IssueCommentListRelationFilter
-}, "id" | "projectId_number">
+}, "id">
 
 export type IssueOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-  number?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -376,8 +342,6 @@ export type IssueScalarWhereWithAggregatesInput = {
   OR?: Prisma.IssueScalarWhereWithAggregatesInput[]
   NOT?: Prisma.IssueScalarWhereWithAggregatesInput | Prisma.IssueScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"Issue"> | number
-  projectId?: Prisma.IntWithAggregatesFilter<"Issue"> | number
-  number?: Prisma.IntWithAggregatesFilter<"Issue"> | number
   title?: Prisma.StringWithAggregatesFilter<"Issue"> | string
   content?: Prisma.StringWithAggregatesFilter<"Issue"> | string
   status?: Prisma.StringWithAggregatesFilter<"Issue"> | string
@@ -391,7 +355,6 @@ export type IssueScalarWhereWithAggregatesInput = {
 }
 
 export type IssueCreateInput = {
-  number: number
   title: string
   content: string
   status?: string
@@ -401,7 +364,6 @@ export type IssueCreateInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  project: Prisma.IssueProjectCreateNestedOneWithoutIssuesInput
   milestone?: Prisma.IssueMilestoneCreateNestedOneWithoutIssuesInput
   labels?: Prisma.IssueLabelLinkCreateNestedManyWithoutIssueInput
   comments?: Prisma.IssueCommentCreateNestedManyWithoutIssueInput
@@ -409,8 +371,6 @@ export type IssueCreateInput = {
 
 export type IssueUncheckedCreateInput = {
   id?: number
-  projectId: number
-  number: number
   title: string
   content: string
   status?: string
@@ -426,7 +386,6 @@ export type IssueUncheckedCreateInput = {
 }
 
 export type IssueUpdateInput = {
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -436,7 +395,6 @@ export type IssueUpdateInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutIssuesNestedInput
   milestone?: Prisma.IssueMilestoneUpdateOneWithoutIssuesNestedInput
   labels?: Prisma.IssueLabelLinkUpdateManyWithoutIssueNestedInput
   comments?: Prisma.IssueCommentUpdateManyWithoutIssueNestedInput
@@ -444,8 +402,6 @@ export type IssueUpdateInput = {
 
 export type IssueUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -462,8 +418,6 @@ export type IssueUncheckedUpdateInput = {
 
 export type IssueCreateManyInput = {
   id?: number
-  projectId: number
-  number: number
   title: string
   content: string
   status?: string
@@ -477,7 +431,6 @@ export type IssueCreateManyInput = {
 }
 
 export type IssueUpdateManyMutationInput = {
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -491,8 +444,6 @@ export type IssueUpdateManyMutationInput = {
 
 export type IssueUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -505,25 +456,8 @@ export type IssueUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type IssueListRelationFilter = {
-  every?: Prisma.IssueWhereInput
-  some?: Prisma.IssueWhereInput
-  none?: Prisma.IssueWhereInput
-}
-
-export type IssueOrderByRelationAggregateInput = {
-  _count?: Prisma.SortOrder
-}
-
-export type IssueProjectIdNumberCompoundUniqueInput = {
-  projectId: number
-  number: number
-}
-
 export type IssueCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-  number?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -538,8 +472,6 @@ export type IssueCountOrderByAggregateInput = {
 
 export type IssueAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-  number?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   assigneeId?: Prisma.SortOrder
   milestoneId?: Prisma.SortOrder
@@ -547,8 +479,6 @@ export type IssueAvgOrderByAggregateInput = {
 
 export type IssueMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-  number?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -563,8 +493,6 @@ export type IssueMaxOrderByAggregateInput = {
 
 export type IssueMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-  number?: Prisma.SortOrder
   title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -579,8 +507,6 @@ export type IssueMinOrderByAggregateInput = {
 
 export type IssueSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-  number?: Prisma.SortOrder
   authorId?: Prisma.SortOrder
   assigneeId?: Prisma.SortOrder
   milestoneId?: Prisma.SortOrder
@@ -591,46 +517,14 @@ export type IssueScalarRelationFilter = {
   isNot?: Prisma.IssueWhereInput
 }
 
-export type IssueCreateNestedManyWithoutProjectInput = {
-  create?: Prisma.XOR<Prisma.IssueCreateWithoutProjectInput, Prisma.IssueUncheckedCreateWithoutProjectInput> | Prisma.IssueCreateWithoutProjectInput[] | Prisma.IssueUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutProjectInput | Prisma.IssueCreateOrConnectWithoutProjectInput[]
-  createMany?: Prisma.IssueCreateManyProjectInputEnvelope
-  connect?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
+export type IssueListRelationFilter = {
+  every?: Prisma.IssueWhereInput
+  some?: Prisma.IssueWhereInput
+  none?: Prisma.IssueWhereInput
 }
 
-export type IssueUncheckedCreateNestedManyWithoutProjectInput = {
-  create?: Prisma.XOR<Prisma.IssueCreateWithoutProjectInput, Prisma.IssueUncheckedCreateWithoutProjectInput> | Prisma.IssueCreateWithoutProjectInput[] | Prisma.IssueUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutProjectInput | Prisma.IssueCreateOrConnectWithoutProjectInput[]
-  createMany?: Prisma.IssueCreateManyProjectInputEnvelope
-  connect?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-}
-
-export type IssueUpdateManyWithoutProjectNestedInput = {
-  create?: Prisma.XOR<Prisma.IssueCreateWithoutProjectInput, Prisma.IssueUncheckedCreateWithoutProjectInput> | Prisma.IssueCreateWithoutProjectInput[] | Prisma.IssueUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutProjectInput | Prisma.IssueCreateOrConnectWithoutProjectInput[]
-  upsert?: Prisma.IssueUpsertWithWhereUniqueWithoutProjectInput | Prisma.IssueUpsertWithWhereUniqueWithoutProjectInput[]
-  createMany?: Prisma.IssueCreateManyProjectInputEnvelope
-  set?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  disconnect?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  delete?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  connect?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  update?: Prisma.IssueUpdateWithWhereUniqueWithoutProjectInput | Prisma.IssueUpdateWithWhereUniqueWithoutProjectInput[]
-  updateMany?: Prisma.IssueUpdateManyWithWhereWithoutProjectInput | Prisma.IssueUpdateManyWithWhereWithoutProjectInput[]
-  deleteMany?: Prisma.IssueScalarWhereInput | Prisma.IssueScalarWhereInput[]
-}
-
-export type IssueUncheckedUpdateManyWithoutProjectNestedInput = {
-  create?: Prisma.XOR<Prisma.IssueCreateWithoutProjectInput, Prisma.IssueUncheckedCreateWithoutProjectInput> | Prisma.IssueCreateWithoutProjectInput[] | Prisma.IssueUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutProjectInput | Prisma.IssueCreateOrConnectWithoutProjectInput[]
-  upsert?: Prisma.IssueUpsertWithWhereUniqueWithoutProjectInput | Prisma.IssueUpsertWithWhereUniqueWithoutProjectInput[]
-  createMany?: Prisma.IssueCreateManyProjectInputEnvelope
-  set?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  disconnect?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  delete?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  connect?: Prisma.IssueWhereUniqueInput | Prisma.IssueWhereUniqueInput[]
-  update?: Prisma.IssueUpdateWithWhereUniqueWithoutProjectInput | Prisma.IssueUpdateWithWhereUniqueWithoutProjectInput[]
-  updateMany?: Prisma.IssueUpdateManyWithWhereWithoutProjectInput | Prisma.IssueUpdateManyWithWhereWithoutProjectInput[]
-  deleteMany?: Prisma.IssueScalarWhereInput | Prisma.IssueScalarWhereInput[]
+export type IssueOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type IssueCreateNestedOneWithoutLabelsInput = {
@@ -703,86 +597,7 @@ export type IssueUpdateOneRequiredWithoutCommentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.IssueUpdateToOneWithWhereWithoutCommentsInput, Prisma.IssueUpdateWithoutCommentsInput>, Prisma.IssueUncheckedUpdateWithoutCommentsInput>
 }
 
-export type IssueCreateWithoutProjectInput = {
-  number: number
-  title: string
-  content: string
-  status?: string
-  priority?: string
-  authorId: number
-  assigneeId?: number | null
-  closedAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  milestone?: Prisma.IssueMilestoneCreateNestedOneWithoutIssuesInput
-  labels?: Prisma.IssueLabelLinkCreateNestedManyWithoutIssueInput
-  comments?: Prisma.IssueCommentCreateNestedManyWithoutIssueInput
-}
-
-export type IssueUncheckedCreateWithoutProjectInput = {
-  id?: number
-  number: number
-  title: string
-  content: string
-  status?: string
-  priority?: string
-  authorId: number
-  assigneeId?: number | null
-  milestoneId?: number | null
-  closedAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  labels?: Prisma.IssueLabelLinkUncheckedCreateNestedManyWithoutIssueInput
-  comments?: Prisma.IssueCommentUncheckedCreateNestedManyWithoutIssueInput
-}
-
-export type IssueCreateOrConnectWithoutProjectInput = {
-  where: Prisma.IssueWhereUniqueInput
-  create: Prisma.XOR<Prisma.IssueCreateWithoutProjectInput, Prisma.IssueUncheckedCreateWithoutProjectInput>
-}
-
-export type IssueCreateManyProjectInputEnvelope = {
-  data: Prisma.IssueCreateManyProjectInput | Prisma.IssueCreateManyProjectInput[]
-  skipDuplicates?: boolean
-}
-
-export type IssueUpsertWithWhereUniqueWithoutProjectInput = {
-  where: Prisma.IssueWhereUniqueInput
-  update: Prisma.XOR<Prisma.IssueUpdateWithoutProjectInput, Prisma.IssueUncheckedUpdateWithoutProjectInput>
-  create: Prisma.XOR<Prisma.IssueCreateWithoutProjectInput, Prisma.IssueUncheckedCreateWithoutProjectInput>
-}
-
-export type IssueUpdateWithWhereUniqueWithoutProjectInput = {
-  where: Prisma.IssueWhereUniqueInput
-  data: Prisma.XOR<Prisma.IssueUpdateWithoutProjectInput, Prisma.IssueUncheckedUpdateWithoutProjectInput>
-}
-
-export type IssueUpdateManyWithWhereWithoutProjectInput = {
-  where: Prisma.IssueScalarWhereInput
-  data: Prisma.XOR<Prisma.IssueUpdateManyMutationInput, Prisma.IssueUncheckedUpdateManyWithoutProjectInput>
-}
-
-export type IssueScalarWhereInput = {
-  AND?: Prisma.IssueScalarWhereInput | Prisma.IssueScalarWhereInput[]
-  OR?: Prisma.IssueScalarWhereInput[]
-  NOT?: Prisma.IssueScalarWhereInput | Prisma.IssueScalarWhereInput[]
-  id?: Prisma.IntFilter<"Issue"> | number
-  projectId?: Prisma.IntFilter<"Issue"> | number
-  number?: Prisma.IntFilter<"Issue"> | number
-  title?: Prisma.StringFilter<"Issue"> | string
-  content?: Prisma.StringFilter<"Issue"> | string
-  status?: Prisma.StringFilter<"Issue"> | string
-  priority?: Prisma.StringFilter<"Issue"> | string
-  authorId?: Prisma.IntFilter<"Issue"> | number
-  assigneeId?: Prisma.IntNullableFilter<"Issue"> | number | null
-  milestoneId?: Prisma.IntNullableFilter<"Issue"> | number | null
-  closedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
-  createdAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
-}
-
 export type IssueCreateWithoutLabelsInput = {
-  number: number
   title: string
   content: string
   status?: string
@@ -792,15 +607,12 @@ export type IssueCreateWithoutLabelsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  project: Prisma.IssueProjectCreateNestedOneWithoutIssuesInput
   milestone?: Prisma.IssueMilestoneCreateNestedOneWithoutIssuesInput
   comments?: Prisma.IssueCommentCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutLabelsInput = {
   id?: number
-  projectId: number
-  number: number
   title: string
   content: string
   status?: string
@@ -831,7 +643,6 @@ export type IssueUpdateToOneWithWhereWithoutLabelsInput = {
 }
 
 export type IssueUpdateWithoutLabelsInput = {
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -841,15 +652,12 @@ export type IssueUpdateWithoutLabelsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutIssuesNestedInput
   milestone?: Prisma.IssueMilestoneUpdateOneWithoutIssuesNestedInput
   comments?: Prisma.IssueCommentUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutLabelsInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -864,7 +672,6 @@ export type IssueUncheckedUpdateWithoutLabelsInput = {
 }
 
 export type IssueCreateWithoutMilestoneInput = {
-  number: number
   title: string
   content: string
   status?: string
@@ -874,15 +681,12 @@ export type IssueCreateWithoutMilestoneInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  project: Prisma.IssueProjectCreateNestedOneWithoutIssuesInput
   labels?: Prisma.IssueLabelLinkCreateNestedManyWithoutIssueInput
   comments?: Prisma.IssueCommentCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutMilestoneInput = {
   id?: number
-  projectId: number
-  number: number
   title: string
   content: string
   status?: string
@@ -922,8 +726,24 @@ export type IssueUpdateManyWithWhereWithoutMilestoneInput = {
   data: Prisma.XOR<Prisma.IssueUpdateManyMutationInput, Prisma.IssueUncheckedUpdateManyWithoutMilestoneInput>
 }
 
+export type IssueScalarWhereInput = {
+  AND?: Prisma.IssueScalarWhereInput | Prisma.IssueScalarWhereInput[]
+  OR?: Prisma.IssueScalarWhereInput[]
+  NOT?: Prisma.IssueScalarWhereInput | Prisma.IssueScalarWhereInput[]
+  id?: Prisma.IntFilter<"Issue"> | number
+  title?: Prisma.StringFilter<"Issue"> | string
+  content?: Prisma.StringFilter<"Issue"> | string
+  status?: Prisma.StringFilter<"Issue"> | string
+  priority?: Prisma.StringFilter<"Issue"> | string
+  authorId?: Prisma.IntFilter<"Issue"> | number
+  assigneeId?: Prisma.IntNullableFilter<"Issue"> | number | null
+  milestoneId?: Prisma.IntNullableFilter<"Issue"> | number | null
+  closedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
+  createdAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
+}
+
 export type IssueCreateWithoutCommentsInput = {
-  number: number
   title: string
   content: string
   status?: string
@@ -933,15 +753,12 @@ export type IssueCreateWithoutCommentsInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  project: Prisma.IssueProjectCreateNestedOneWithoutIssuesInput
   milestone?: Prisma.IssueMilestoneCreateNestedOneWithoutIssuesInput
   labels?: Prisma.IssueLabelLinkCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutCommentsInput = {
   id?: number
-  projectId: number
-  number: number
   title: string
   content: string
   status?: string
@@ -972,7 +789,6 @@ export type IssueUpdateToOneWithWhereWithoutCommentsInput = {
 }
 
 export type IssueUpdateWithoutCommentsInput = {
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -982,15 +798,12 @@ export type IssueUpdateWithoutCommentsInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutIssuesNestedInput
   milestone?: Prisma.IssueMilestoneUpdateOneWithoutIssuesNestedInput
   labels?: Prisma.IssueLabelLinkUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutCommentsInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1002,75 +815,10 @@ export type IssueUncheckedUpdateWithoutCommentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   labels?: Prisma.IssueLabelLinkUncheckedUpdateManyWithoutIssueNestedInput
-}
-
-export type IssueCreateManyProjectInput = {
-  id?: number
-  number: number
-  title: string
-  content: string
-  status?: string
-  priority?: string
-  authorId: number
-  assigneeId?: number | null
-  milestoneId?: number | null
-  closedAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-}
-
-export type IssueUpdateWithoutProjectInput = {
-  number?: Prisma.IntFieldUpdateOperationsInput | number
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  content?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  priority?: Prisma.StringFieldUpdateOperationsInput | string
-  authorId?: Prisma.IntFieldUpdateOperationsInput | number
-  assigneeId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  milestone?: Prisma.IssueMilestoneUpdateOneWithoutIssuesNestedInput
-  labels?: Prisma.IssueLabelLinkUpdateManyWithoutIssueNestedInput
-  comments?: Prisma.IssueCommentUpdateManyWithoutIssueNestedInput
-}
-
-export type IssueUncheckedUpdateWithoutProjectInput = {
-  id?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  content?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  priority?: Prisma.StringFieldUpdateOperationsInput | string
-  authorId?: Prisma.IntFieldUpdateOperationsInput | number
-  assigneeId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  milestoneId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  labels?: Prisma.IssueLabelLinkUncheckedUpdateManyWithoutIssueNestedInput
-  comments?: Prisma.IssueCommentUncheckedUpdateManyWithoutIssueNestedInput
-}
-
-export type IssueUncheckedUpdateManyWithoutProjectInput = {
-  id?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  content?: Prisma.StringFieldUpdateOperationsInput | string
-  status?: Prisma.StringFieldUpdateOperationsInput | string
-  priority?: Prisma.StringFieldUpdateOperationsInput | string
-  authorId?: Prisma.IntFieldUpdateOperationsInput | number
-  assigneeId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  milestoneId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type IssueCreateManyMilestoneInput = {
   id?: number
-  projectId: number
-  number: number
   title: string
   content: string
   status?: string
@@ -1083,7 +831,6 @@ export type IssueCreateManyMilestoneInput = {
 }
 
 export type IssueUpdateWithoutMilestoneInput = {
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1093,15 +840,12 @@ export type IssueUpdateWithoutMilestoneInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutIssuesNestedInput
   labels?: Prisma.IssueLabelLinkUpdateManyWithoutIssueNestedInput
   comments?: Prisma.IssueCommentUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutMilestoneInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1117,8 +861,6 @@ export type IssueUncheckedUpdateWithoutMilestoneInput = {
 
 export type IssueUncheckedUpdateManyWithoutMilestoneInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   content?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1172,8 +914,6 @@ export type IssueCountOutputTypeCountCommentsArgs<ExtArgs extends runtime.Types.
 
 export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
-  number?: boolean
   title?: boolean
   content?: boolean
   status?: boolean
@@ -1184,7 +924,6 @@ export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   milestone?: boolean | Prisma.Issue$milestoneArgs<ExtArgs>
   labels?: boolean | Prisma.Issue$labelsArgs<ExtArgs>
   comments?: boolean | Prisma.Issue$commentsArgs<ExtArgs>
@@ -1193,8 +932,6 @@ export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
 
 export type IssueSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
-  number?: boolean
   title?: boolean
   content?: boolean
   status?: boolean
@@ -1205,14 +942,11 @@ export type IssueSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   milestone?: boolean | Prisma.Issue$milestoneArgs<ExtArgs>
 }, ExtArgs["result"]["issue"]>
 
 export type IssueSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
-  number?: boolean
   title?: boolean
   content?: boolean
   status?: boolean
@@ -1223,14 +957,11 @@ export type IssueSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   milestone?: boolean | Prisma.Issue$milestoneArgs<ExtArgs>
 }, ExtArgs["result"]["issue"]>
 
 export type IssueSelectScalar = {
   id?: boolean
-  projectId?: boolean
-  number?: boolean
   title?: boolean
   content?: boolean
   status?: boolean
@@ -1243,35 +974,29 @@ export type IssueSelectScalar = {
   updatedAt?: boolean
 }
 
-export type IssueOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "number" | "title" | "content" | "status" | "priority" | "authorId" | "assigneeId" | "milestoneId" | "closedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["issue"]>
+export type IssueOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "content" | "status" | "priority" | "authorId" | "assigneeId" | "milestoneId" | "closedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["issue"]>
 export type IssueInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   milestone?: boolean | Prisma.Issue$milestoneArgs<ExtArgs>
   labels?: boolean | Prisma.Issue$labelsArgs<ExtArgs>
   comments?: boolean | Prisma.Issue$commentsArgs<ExtArgs>
   _count?: boolean | Prisma.IssueCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type IssueIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   milestone?: boolean | Prisma.Issue$milestoneArgs<ExtArgs>
 }
 export type IssueIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   milestone?: boolean | Prisma.Issue$milestoneArgs<ExtArgs>
 }
 
 export type $IssuePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Issue"
   objects: {
-    project: Prisma.$IssueProjectPayload<ExtArgs>
     milestone: Prisma.$IssueMilestonePayload<ExtArgs> | null
     labels: Prisma.$IssueLabelLinkPayload<ExtArgs>[]
     comments: Prisma.$IssueCommentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
-    projectId: number
-    number: number
     title: string
     content: string
     status: string
@@ -1676,7 +1401,6 @@ readonly fields: IssueFieldRefs;
  */
 export interface Prisma__IssueClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  project<T extends Prisma.IssueProjectDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueProjectDefaultArgs<ExtArgs>>): Prisma.Prisma__IssueProjectClient<runtime.Types.Result.GetResult<Prisma.$IssueProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   milestone<T extends Prisma.Issue$milestoneArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$milestoneArgs<ExtArgs>>): Prisma.Prisma__IssueMilestoneClient<runtime.Types.Result.GetResult<Prisma.$IssueMilestonePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   labels<T extends Prisma.Issue$labelsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$labelsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueLabelLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   comments<T extends Prisma.Issue$commentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$commentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1710,8 +1434,6 @@ export interface Prisma__IssueClient<T, Null = never, ExtArgs extends runtime.Ty
  */
 export interface IssueFieldRefs {
   readonly id: Prisma.FieldRef<"Issue", 'Int'>
-  readonly projectId: Prisma.FieldRef<"Issue", 'Int'>
-  readonly number: Prisma.FieldRef<"Issue", 'Int'>
   readonly title: Prisma.FieldRef<"Issue", 'String'>
   readonly content: Prisma.FieldRef<"Issue", 'String'>
   readonly status: Prisma.FieldRef<"Issue", 'String'>

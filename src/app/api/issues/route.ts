@@ -1,3 +1,4 @@
 // Extension-owned implementation; keep route configuration statically visible.
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export { default } from "@/extensions/issues/routes/admin/issues/[key]/page";
+export { GET, POST } from "@/extensions/issues/api/issues/route";

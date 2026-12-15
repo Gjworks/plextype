@@ -517,30 +517,9 @@ model AuditLog {
 // 이슈 트래커(src/extensions/issues)의 테이블.
 // 회원(User)은 코어 모델이라 관계를 걸지 않고 id만 저장한다. 관계를 걸려면 코어 스키마의 User에 필드를 더해야 하기 때문이다.
 
-model IssueProject {
-  id          Int      @id @default(autoincrement())
-  // 주소에 쓰는 이름(/issues/<key>). 만든 뒤에는 바꾸지 않는다.
-  key         String   @unique @db.VarChar(40)
-  name        String   @db.VarChar(120)
-  description String?  @db.Text
-  // "public"은 누구나 보고 회원이 등록한다. "private"은 issues.access 또는 issues.manage 권한을 가진 회원만 본다.
-  visibility  String   @default("public") @db.VarChar(20)
-  // true면 읽기 전용이다.
-  archived    Boolean  @default(false)
-  // 다음에 만들 이슈가 받을 번호. 번호는 프로젝트마다 1부터 매긴다.
-  nextNumber  Int      @default(1)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  issues     Issue[]
-  labels     IssueLabel[]
-  milestones IssueMilestone[]
-}
-
 model Issue {
+  // 화면과 주소(/issues/<id>)에 쓰는 이슈 번호이기도 하다.
   id          Int       @id @default(autoincrement())
-  projectId   Int
-  number      Int
   title       String    @db.VarChar(200)
   content     String    @db.Text
   // open, in_progress, done, closed. done과 closed가 닫힌 상태다.
@@ -554,28 +533,22 @@ model Issue {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  project   IssueProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
   milestone IssueMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   labels    IssueLabelLink[]
   comments  IssueComment[]
 
-  @@unique([projectId, number], map: "uq_issue_project_number")
-  @@index([projectId, status], map: "idx_issue_project_status")
+  @@index([status], map: "idx_issue_status")
   @@index([assigneeId], map: "idx_issue_assignee")
   @@index([milestoneId], map: "idx_issue_milestone")
 }
 
 model IssueLabel {
-  id        Int    @id @default(autoincrement())
-  projectId Int
-  name      String @db.VarChar(40)
+  id    Int    @id @default(autoincrement())
+  name  String @unique @db.VarChar(40)
   // 화면이 아는 색 이름(gray, red, orange, yellow, green, blue, purple).
-  color     String @default("gray") @db.VarChar(20)
+  color String @default("gray") @db.VarChar(20)
 
-  project IssueProject     @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  issues  IssueLabelLink[]
-
-  @@unique([projectId, name], map: "uq_issue_label_project_name")
+  issues IssueLabelLink[]
 }
 
 model IssueLabelLink {
@@ -591,7 +564,6 @@ model IssueLabelLink {
 
 model IssueMilestone {
   id          Int       @id @default(autoincrement())
-  projectId   Int
   title       String    @db.VarChar(120)
   description String?   @db.Text
   dueDate     DateTime?
@@ -599,10 +571,7 @@ model IssueMilestone {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  project IssueProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  issues  Issue[]
-
-  @@index([projectId], map: "idx_issue_milestone_project")
+  issues Issue[]
 }
 
 model IssueComment {

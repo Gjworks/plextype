@@ -410,7 +410,6 @@ export const ModelName = {
   UserPasskey: 'UserPasskey',
   SocialLoginAccount: 'SocialLoginAccount',
   AuditLog: 'AuditLog',
-  IssueProject: 'IssueProject',
   Issue: 'Issue',
   IssueLabel: 'IssueLabel',
   IssueLabelLink: 'IssueLabelLink',
@@ -433,7 +432,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "userPreference" | "userGroup" | "userGroupUser" | "document" | "category" | "modules" | "fieldGroup" | "permission" | "comment" | "documentViewLog" | "attachment" | "notification" | "pushToken" | "webPushSubscription" | "appSetting" | "siteNavigationGroup" | "siteNavigation" | "notificationBroadcast" | "notificationBroadcastRecipient" | "apiToken" | "userSession" | "userPasskey" | "socialLoginAccount" | "auditLog" | "issueProject" | "issue" | "issueLabel" | "issueLabelLink" | "issueMilestone" | "issueComment" | "serviceDeployInstance" | "serviceDeployJob"
+    modelProps: "user" | "profile" | "userPreference" | "userGroup" | "userGroupUser" | "document" | "category" | "modules" | "fieldGroup" | "permission" | "comment" | "documentViewLog" | "attachment" | "notification" | "pushToken" | "webPushSubscription" | "appSetting" | "siteNavigationGroup" | "siteNavigation" | "notificationBroadcast" | "notificationBroadcastRecipient" | "apiToken" | "userSession" | "userPasskey" | "socialLoginAccount" | "auditLog" | "issue" | "issueLabel" | "issueLabelLink" | "issueMilestone" | "issueComment" | "serviceDeployInstance" | "serviceDeployJob"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2361,80 +2360,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    IssueProject: {
-      payload: Prisma.$IssueProjectPayload<ExtArgs>
-      fields: Prisma.IssueProjectFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.IssueProjectFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.IssueProjectFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>
-        }
-        findFirst: {
-          args: Prisma.IssueProjectFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.IssueProjectFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>
-        }
-        findMany: {
-          args: Prisma.IssueProjectFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>[]
-        }
-        create: {
-          args: Prisma.IssueProjectCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>
-        }
-        createMany: {
-          args: Prisma.IssueProjectCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.IssueProjectCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>[]
-        }
-        delete: {
-          args: Prisma.IssueProjectDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>
-        }
-        update: {
-          args: Prisma.IssueProjectUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>
-        }
-        deleteMany: {
-          args: Prisma.IssueProjectDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.IssueProjectUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.IssueProjectUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>[]
-        }
-        upsert: {
-          args: Prisma.IssueProjectUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueProjectPayload>
-        }
-        aggregate: {
-          args: Prisma.IssueProjectAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateIssueProject>
-        }
-        groupBy: {
-          args: Prisma.IssueProjectGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.IssueProjectGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.IssueProjectCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.IssueProjectCountAggregateOutputType> | number
-        }
-      }
-    }
     Issue: {
       payload: Prisma.$IssuePayload<ExtArgs>
       fields: Prisma.IssueFieldRefs
@@ -3400,25 +3325,8 @@ export const AuditLogScalarFieldEnum = {
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
 
 
-export const IssueProjectScalarFieldEnum = {
-  id: 'id',
-  key: 'key',
-  name: 'name',
-  description: 'description',
-  visibility: 'visibility',
-  archived: 'archived',
-  nextNumber: 'nextNumber',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type IssueProjectScalarFieldEnum = (typeof IssueProjectScalarFieldEnum)[keyof typeof IssueProjectScalarFieldEnum]
-
-
 export const IssueScalarFieldEnum = {
   id: 'id',
-  projectId: 'projectId',
-  number: 'number',
   title: 'title',
   content: 'content',
   status: 'status',
@@ -3436,7 +3344,6 @@ export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof Is
 
 export const IssueLabelScalarFieldEnum = {
   id: 'id',
-  projectId: 'projectId',
   name: 'name',
   color: 'color'
 } as const
@@ -3454,7 +3361,6 @@ export type IssueLabelLinkScalarFieldEnum = (typeof IssueLabelLinkScalarFieldEnu
 
 export const IssueMilestoneScalarFieldEnum = {
   id: 'id',
-  projectId: 'projectId',
   title: 'title',
   description: 'description',
   dueDate: 'dueDate',
@@ -3847,7 +3753,6 @@ export type GlobalOmitConfig = {
   userPasskey?: Prisma.UserPasskeyOmit
   socialLoginAccount?: Prisma.SocialLoginAccountOmit
   auditLog?: Prisma.AuditLogOmit
-  issueProject?: Prisma.IssueProjectOmit
   issue?: Prisma.IssueOmit
   issueLabel?: Prisma.IssueLabelOmit
   issueLabelLink?: Prisma.IssueLabelLinkOmit

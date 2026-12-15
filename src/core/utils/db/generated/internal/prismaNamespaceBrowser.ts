@@ -77,7 +77,6 @@ export const ModelName = {
   UserPasskey: 'UserPasskey',
   SocialLoginAccount: 'SocialLoginAccount',
   AuditLog: 'AuditLog',
-  IssueProject: 'IssueProject',
   Issue: 'Issue',
   IssueLabel: 'IssueLabel',
   IssueLabelLink: 'IssueLabelLink',
@@ -511,25 +510,8 @@ export const AuditLogScalarFieldEnum = {
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
 
 
-export const IssueProjectScalarFieldEnum = {
-  id: 'id',
-  key: 'key',
-  name: 'name',
-  description: 'description',
-  visibility: 'visibility',
-  archived: 'archived',
-  nextNumber: 'nextNumber',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type IssueProjectScalarFieldEnum = (typeof IssueProjectScalarFieldEnum)[keyof typeof IssueProjectScalarFieldEnum]
-
-
 export const IssueScalarFieldEnum = {
   id: 'id',
-  projectId: 'projectId',
-  number: 'number',
   title: 'title',
   content: 'content',
   status: 'status',
@@ -547,7 +529,6 @@ export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof Is
 
 export const IssueLabelScalarFieldEnum = {
   id: 'id',
-  projectId: 'projectId',
   name: 'name',
   color: 'color'
 } as const
@@ -565,7 +546,6 @@ export type IssueLabelLinkScalarFieldEnum = (typeof IssueLabelLinkScalarFieldEnu
 
 export const IssueMilestoneScalarFieldEnum = {
   id: 'id',
-  projectId: 'projectId',
   title: 'title',
   description: 'description',
   dueDate: 'dueDate',

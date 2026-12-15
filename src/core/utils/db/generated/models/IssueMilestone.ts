@@ -28,17 +28,14 @@ export type AggregateIssueMilestone = {
 
 export type IssueMilestoneAvgAggregateOutputType = {
   id: number | null
-  projectId: number | null
 }
 
 export type IssueMilestoneSumAggregateOutputType = {
   id: number | null
-  projectId: number | null
 }
 
 export type IssueMilestoneMinAggregateOutputType = {
   id: number | null
-  projectId: number | null
   title: string | null
   description: string | null
   dueDate: Date | null
@@ -49,7 +46,6 @@ export type IssueMilestoneMinAggregateOutputType = {
 
 export type IssueMilestoneMaxAggregateOutputType = {
   id: number | null
-  projectId: number | null
   title: string | null
   description: string | null
   dueDate: Date | null
@@ -60,7 +56,6 @@ export type IssueMilestoneMaxAggregateOutputType = {
 
 export type IssueMilestoneCountAggregateOutputType = {
   id: number
-  projectId: number
   title: number
   description: number
   dueDate: number
@@ -73,17 +68,14 @@ export type IssueMilestoneCountAggregateOutputType = {
 
 export type IssueMilestoneAvgAggregateInputType = {
   id?: true
-  projectId?: true
 }
 
 export type IssueMilestoneSumAggregateInputType = {
   id?: true
-  projectId?: true
 }
 
 export type IssueMilestoneMinAggregateInputType = {
   id?: true
-  projectId?: true
   title?: true
   description?: true
   dueDate?: true
@@ -94,7 +86,6 @@ export type IssueMilestoneMinAggregateInputType = {
 
 export type IssueMilestoneMaxAggregateInputType = {
   id?: true
-  projectId?: true
   title?: true
   description?: true
   dueDate?: true
@@ -105,7 +96,6 @@ export type IssueMilestoneMaxAggregateInputType = {
 
 export type IssueMilestoneCountAggregateInputType = {
   id?: true
-  projectId?: true
   title?: true
   description?: true
   dueDate?: true
@@ -203,7 +193,6 @@ export type IssueMilestoneGroupByArgs<ExtArgs extends runtime.Types.Extensions.I
 
 export type IssueMilestoneGroupByOutputType = {
   id: number
-  projectId: number
   title: string
   description: string | null
   dueDate: Date | null
@@ -237,27 +226,23 @@ export type IssueMilestoneWhereInput = {
   OR?: Prisma.IssueMilestoneWhereInput[]
   NOT?: Prisma.IssueMilestoneWhereInput | Prisma.IssueMilestoneWhereInput[]
   id?: Prisma.IntFilter<"IssueMilestone"> | number
-  projectId?: Prisma.IntFilter<"IssueMilestone"> | number
   title?: Prisma.StringFilter<"IssueMilestone"> | string
   description?: Prisma.StringNullableFilter<"IssueMilestone"> | string | null
   dueDate?: Prisma.DateTimeNullableFilter<"IssueMilestone"> | Date | string | null
   closedAt?: Prisma.DateTimeNullableFilter<"IssueMilestone"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"IssueMilestone"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"IssueMilestone"> | Date | string
-  project?: Prisma.XOR<Prisma.IssueProjectScalarRelationFilter, Prisma.IssueProjectWhereInput>
   issues?: Prisma.IssueListRelationFilter
 }
 
 export type IssueMilestoneOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   dueDate?: Prisma.SortOrderInput | Prisma.SortOrder
   closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  project?: Prisma.IssueProjectOrderByWithRelationInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
 }
 
@@ -266,20 +251,17 @@ export type IssueMilestoneWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.IssueMilestoneWhereInput | Prisma.IssueMilestoneWhereInput[]
   OR?: Prisma.IssueMilestoneWhereInput[]
   NOT?: Prisma.IssueMilestoneWhereInput | Prisma.IssueMilestoneWhereInput[]
-  projectId?: Prisma.IntFilter<"IssueMilestone"> | number
   title?: Prisma.StringFilter<"IssueMilestone"> | string
   description?: Prisma.StringNullableFilter<"IssueMilestone"> | string | null
   dueDate?: Prisma.DateTimeNullableFilter<"IssueMilestone"> | Date | string | null
   closedAt?: Prisma.DateTimeNullableFilter<"IssueMilestone"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"IssueMilestone"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"IssueMilestone"> | Date | string
-  project?: Prisma.XOR<Prisma.IssueProjectScalarRelationFilter, Prisma.IssueProjectWhereInput>
   issues?: Prisma.IssueListRelationFilter
 }, "id">
 
 export type IssueMilestoneOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   dueDate?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -298,7 +280,6 @@ export type IssueMilestoneScalarWhereWithAggregatesInput = {
   OR?: Prisma.IssueMilestoneScalarWhereWithAggregatesInput[]
   NOT?: Prisma.IssueMilestoneScalarWhereWithAggregatesInput | Prisma.IssueMilestoneScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"IssueMilestone"> | number
-  projectId?: Prisma.IntWithAggregatesFilter<"IssueMilestone"> | number
   title?: Prisma.StringWithAggregatesFilter<"IssueMilestone"> | string
   description?: Prisma.StringNullableWithAggregatesFilter<"IssueMilestone"> | string | null
   dueDate?: Prisma.DateTimeNullableWithAggregatesFilter<"IssueMilestone"> | Date | string | null
@@ -314,13 +295,11 @@ export type IssueMilestoneCreateInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  project: Prisma.IssueProjectCreateNestedOneWithoutMilestonesInput
   issues?: Prisma.IssueCreateNestedManyWithoutMilestoneInput
 }
 
 export type IssueMilestoneUncheckedCreateInput = {
   id?: number
-  projectId: number
   title: string
   description?: string | null
   dueDate?: Date | string | null
@@ -337,13 +316,11 @@ export type IssueMilestoneUpdateInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutMilestonesNestedInput
   issues?: Prisma.IssueUpdateManyWithoutMilestoneNestedInput
 }
 
 export type IssueMilestoneUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -355,7 +332,6 @@ export type IssueMilestoneUncheckedUpdateInput = {
 
 export type IssueMilestoneCreateManyInput = {
   id?: number
-  projectId: number
   title: string
   description?: string | null
   dueDate?: Date | string | null
@@ -375,23 +351,12 @@ export type IssueMilestoneUpdateManyMutationInput = {
 
 export type IssueMilestoneUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-}
-
-export type IssueMilestoneListRelationFilter = {
-  every?: Prisma.IssueMilestoneWhereInput
-  some?: Prisma.IssueMilestoneWhereInput
-  none?: Prisma.IssueMilestoneWhereInput
-}
-
-export type IssueMilestoneOrderByRelationAggregateInput = {
-  _count?: Prisma.SortOrder
 }
 
 export type IssueMilestoneNullableScalarRelationFilter = {
@@ -401,7 +366,6 @@ export type IssueMilestoneNullableScalarRelationFilter = {
 
 export type IssueMilestoneCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   dueDate?: Prisma.SortOrder
@@ -412,12 +376,10 @@ export type IssueMilestoneCountOrderByAggregateInput = {
 
 export type IssueMilestoneAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
 }
 
 export type IssueMilestoneMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   dueDate?: Prisma.SortOrder
@@ -428,7 +390,6 @@ export type IssueMilestoneMaxOrderByAggregateInput = {
 
 export type IssueMilestoneMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   description?: Prisma.SortOrder
   dueDate?: Prisma.SortOrder
@@ -439,49 +400,6 @@ export type IssueMilestoneMinOrderByAggregateInput = {
 
 export type IssueMilestoneSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
-}
-
-export type IssueMilestoneCreateNestedManyWithoutProjectInput = {
-  create?: Prisma.XOR<Prisma.IssueMilestoneCreateWithoutProjectInput, Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput> | Prisma.IssueMilestoneCreateWithoutProjectInput[] | Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput | Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput[]
-  createMany?: Prisma.IssueMilestoneCreateManyProjectInputEnvelope
-  connect?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-}
-
-export type IssueMilestoneUncheckedCreateNestedManyWithoutProjectInput = {
-  create?: Prisma.XOR<Prisma.IssueMilestoneCreateWithoutProjectInput, Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput> | Prisma.IssueMilestoneCreateWithoutProjectInput[] | Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput | Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput[]
-  createMany?: Prisma.IssueMilestoneCreateManyProjectInputEnvelope
-  connect?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-}
-
-export type IssueMilestoneUpdateManyWithoutProjectNestedInput = {
-  create?: Prisma.XOR<Prisma.IssueMilestoneCreateWithoutProjectInput, Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput> | Prisma.IssueMilestoneCreateWithoutProjectInput[] | Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput | Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput[]
-  upsert?: Prisma.IssueMilestoneUpsertWithWhereUniqueWithoutProjectInput | Prisma.IssueMilestoneUpsertWithWhereUniqueWithoutProjectInput[]
-  createMany?: Prisma.IssueMilestoneCreateManyProjectInputEnvelope
-  set?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  disconnect?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  delete?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  connect?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  update?: Prisma.IssueMilestoneUpdateWithWhereUniqueWithoutProjectInput | Prisma.IssueMilestoneUpdateWithWhereUniqueWithoutProjectInput[]
-  updateMany?: Prisma.IssueMilestoneUpdateManyWithWhereWithoutProjectInput | Prisma.IssueMilestoneUpdateManyWithWhereWithoutProjectInput[]
-  deleteMany?: Prisma.IssueMilestoneScalarWhereInput | Prisma.IssueMilestoneScalarWhereInput[]
-}
-
-export type IssueMilestoneUncheckedUpdateManyWithoutProjectNestedInput = {
-  create?: Prisma.XOR<Prisma.IssueMilestoneCreateWithoutProjectInput, Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput> | Prisma.IssueMilestoneCreateWithoutProjectInput[] | Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput | Prisma.IssueMilestoneCreateOrConnectWithoutProjectInput[]
-  upsert?: Prisma.IssueMilestoneUpsertWithWhereUniqueWithoutProjectInput | Prisma.IssueMilestoneUpsertWithWhereUniqueWithoutProjectInput[]
-  createMany?: Prisma.IssueMilestoneCreateManyProjectInputEnvelope
-  set?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  disconnect?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  delete?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  connect?: Prisma.IssueMilestoneWhereUniqueInput | Prisma.IssueMilestoneWhereUniqueInput[]
-  update?: Prisma.IssueMilestoneUpdateWithWhereUniqueWithoutProjectInput | Prisma.IssueMilestoneUpdateWithWhereUniqueWithoutProjectInput[]
-  updateMany?: Prisma.IssueMilestoneUpdateManyWithWhereWithoutProjectInput | Prisma.IssueMilestoneUpdateManyWithWhereWithoutProjectInput[]
-  deleteMany?: Prisma.IssueMilestoneScalarWhereInput | Prisma.IssueMilestoneScalarWhereInput[]
 }
 
 export type IssueMilestoneCreateNestedOneWithoutIssuesInput = {
@@ -500,67 +418,6 @@ export type IssueMilestoneUpdateOneWithoutIssuesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.IssueMilestoneUpdateToOneWithWhereWithoutIssuesInput, Prisma.IssueMilestoneUpdateWithoutIssuesInput>, Prisma.IssueMilestoneUncheckedUpdateWithoutIssuesInput>
 }
 
-export type IssueMilestoneCreateWithoutProjectInput = {
-  title: string
-  description?: string | null
-  dueDate?: Date | string | null
-  closedAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  issues?: Prisma.IssueCreateNestedManyWithoutMilestoneInput
-}
-
-export type IssueMilestoneUncheckedCreateWithoutProjectInput = {
-  id?: number
-  title: string
-  description?: string | null
-  dueDate?: Date | string | null
-  closedAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutMilestoneInput
-}
-
-export type IssueMilestoneCreateOrConnectWithoutProjectInput = {
-  where: Prisma.IssueMilestoneWhereUniqueInput
-  create: Prisma.XOR<Prisma.IssueMilestoneCreateWithoutProjectInput, Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput>
-}
-
-export type IssueMilestoneCreateManyProjectInputEnvelope = {
-  data: Prisma.IssueMilestoneCreateManyProjectInput | Prisma.IssueMilestoneCreateManyProjectInput[]
-  skipDuplicates?: boolean
-}
-
-export type IssueMilestoneUpsertWithWhereUniqueWithoutProjectInput = {
-  where: Prisma.IssueMilestoneWhereUniqueInput
-  update: Prisma.XOR<Prisma.IssueMilestoneUpdateWithoutProjectInput, Prisma.IssueMilestoneUncheckedUpdateWithoutProjectInput>
-  create: Prisma.XOR<Prisma.IssueMilestoneCreateWithoutProjectInput, Prisma.IssueMilestoneUncheckedCreateWithoutProjectInput>
-}
-
-export type IssueMilestoneUpdateWithWhereUniqueWithoutProjectInput = {
-  where: Prisma.IssueMilestoneWhereUniqueInput
-  data: Prisma.XOR<Prisma.IssueMilestoneUpdateWithoutProjectInput, Prisma.IssueMilestoneUncheckedUpdateWithoutProjectInput>
-}
-
-export type IssueMilestoneUpdateManyWithWhereWithoutProjectInput = {
-  where: Prisma.IssueMilestoneScalarWhereInput
-  data: Prisma.XOR<Prisma.IssueMilestoneUpdateManyMutationInput, Prisma.IssueMilestoneUncheckedUpdateManyWithoutProjectInput>
-}
-
-export type IssueMilestoneScalarWhereInput = {
-  AND?: Prisma.IssueMilestoneScalarWhereInput | Prisma.IssueMilestoneScalarWhereInput[]
-  OR?: Prisma.IssueMilestoneScalarWhereInput[]
-  NOT?: Prisma.IssueMilestoneScalarWhereInput | Prisma.IssueMilestoneScalarWhereInput[]
-  id?: Prisma.IntFilter<"IssueMilestone"> | number
-  projectId?: Prisma.IntFilter<"IssueMilestone"> | number
-  title?: Prisma.StringFilter<"IssueMilestone"> | string
-  description?: Prisma.StringNullableFilter<"IssueMilestone"> | string | null
-  dueDate?: Prisma.DateTimeNullableFilter<"IssueMilestone"> | Date | string | null
-  closedAt?: Prisma.DateTimeNullableFilter<"IssueMilestone"> | Date | string | null
-  createdAt?: Prisma.DateTimeFilter<"IssueMilestone"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"IssueMilestone"> | Date | string
-}
-
 export type IssueMilestoneCreateWithoutIssuesInput = {
   title: string
   description?: string | null
@@ -568,12 +425,10 @@ export type IssueMilestoneCreateWithoutIssuesInput = {
   closedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  project: Prisma.IssueProjectCreateNestedOneWithoutMilestonesInput
 }
 
 export type IssueMilestoneUncheckedCreateWithoutIssuesInput = {
   id?: number
-  projectId: number
   title: string
   description?: string | null
   dueDate?: Date | string | null
@@ -605,52 +460,9 @@ export type IssueMilestoneUpdateWithoutIssuesInput = {
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutMilestonesNestedInput
 }
 
 export type IssueMilestoneUncheckedUpdateWithoutIssuesInput = {
-  id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-}
-
-export type IssueMilestoneCreateManyProjectInput = {
-  id?: number
-  title: string
-  description?: string | null
-  dueDate?: Date | string | null
-  closedAt?: Date | string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-}
-
-export type IssueMilestoneUpdateWithoutProjectInput = {
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  issues?: Prisma.IssueUpdateManyWithoutMilestoneNestedInput
-}
-
-export type IssueMilestoneUncheckedUpdateWithoutProjectInput = {
-  id?: Prisma.IntFieldUpdateOperationsInput | number
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  issues?: Prisma.IssueUncheckedUpdateManyWithoutMilestoneNestedInput
-}
-
-export type IssueMilestoneUncheckedUpdateManyWithoutProjectInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -693,45 +505,38 @@ export type IssueMilestoneCountOutputTypeCountIssuesArgs<ExtArgs extends runtime
 
 export type IssueMilestoneSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
   title?: boolean
   description?: boolean
   dueDate?: boolean
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   issues?: boolean | Prisma.IssueMilestone$issuesArgs<ExtArgs>
   _count?: boolean | Prisma.IssueMilestoneCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issueMilestone"]>
 
 export type IssueMilestoneSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
   title?: boolean
   description?: boolean
   dueDate?: boolean
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issueMilestone"]>
 
 export type IssueMilestoneSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
   title?: boolean
   description?: boolean
   dueDate?: boolean
   closedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issueMilestone"]>
 
 export type IssueMilestoneSelectScalar = {
   id?: boolean
-  projectId?: boolean
   title?: boolean
   description?: boolean
   dueDate?: boolean
@@ -740,28 +545,21 @@ export type IssueMilestoneSelectScalar = {
   updatedAt?: boolean
 }
 
-export type IssueMilestoneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "title" | "description" | "dueDate" | "closedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["issueMilestone"]>
+export type IssueMilestoneOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "description" | "dueDate" | "closedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["issueMilestone"]>
 export type IssueMilestoneInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   issues?: boolean | Prisma.IssueMilestone$issuesArgs<ExtArgs>
   _count?: boolean | Prisma.IssueMilestoneCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type IssueMilestoneIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
-}
-export type IssueMilestoneIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
-}
+export type IssueMilestoneIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type IssueMilestoneIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $IssueMilestonePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "IssueMilestone"
   objects: {
-    project: Prisma.$IssueProjectPayload<ExtArgs>
     issues: Prisma.$IssuePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
-    projectId: number
     title: string
     description: string | null
     dueDate: Date | null
@@ -1162,7 +960,6 @@ readonly fields: IssueMilestoneFieldRefs;
  */
 export interface Prisma__IssueMilestoneClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  project<T extends Prisma.IssueProjectDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueProjectDefaultArgs<ExtArgs>>): Prisma.Prisma__IssueProjectClient<runtime.Types.Result.GetResult<Prisma.$IssueProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   issues<T extends Prisma.IssueMilestone$issuesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueMilestone$issuesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1194,7 +991,6 @@ export interface Prisma__IssueMilestoneClient<T, Null = never, ExtArgs extends r
  */
 export interface IssueMilestoneFieldRefs {
   readonly id: Prisma.FieldRef<"IssueMilestone", 'Int'>
-  readonly projectId: Prisma.FieldRef<"IssueMilestone", 'Int'>
   readonly title: Prisma.FieldRef<"IssueMilestone", 'String'>
   readonly description: Prisma.FieldRef<"IssueMilestone", 'String'>
   readonly dueDate: Prisma.FieldRef<"IssueMilestone", 'DateTime'>
@@ -1455,10 +1251,6 @@ export type IssueMilestoneCreateManyAndReturnArgs<ExtArgs extends runtime.Types.
    */
   data: Prisma.IssueMilestoneCreateManyInput | Prisma.IssueMilestoneCreateManyInput[]
   skipDuplicates?: boolean
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.IssueMilestoneIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1529,10 +1321,6 @@ export type IssueMilestoneUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.
    * Limit how many IssueMilestones to update.
    */
   limit?: number
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.IssueMilestoneIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

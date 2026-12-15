@@ -28,31 +28,26 @@ export type AggregateIssueLabel = {
 
 export type IssueLabelAvgAggregateOutputType = {
   id: number | null
-  projectId: number | null
 }
 
 export type IssueLabelSumAggregateOutputType = {
   id: number | null
-  projectId: number | null
 }
 
 export type IssueLabelMinAggregateOutputType = {
   id: number | null
-  projectId: number | null
   name: string | null
   color: string | null
 }
 
 export type IssueLabelMaxAggregateOutputType = {
   id: number | null
-  projectId: number | null
   name: string | null
   color: string | null
 }
 
 export type IssueLabelCountAggregateOutputType = {
   id: number
-  projectId: number
   name: number
   color: number
   _all: number
@@ -61,31 +56,26 @@ export type IssueLabelCountAggregateOutputType = {
 
 export type IssueLabelAvgAggregateInputType = {
   id?: true
-  projectId?: true
 }
 
 export type IssueLabelSumAggregateInputType = {
   id?: true
-  projectId?: true
 }
 
 export type IssueLabelMinAggregateInputType = {
   id?: true
-  projectId?: true
   name?: true
   color?: true
 }
 
 export type IssueLabelMaxAggregateInputType = {
   id?: true
-  projectId?: true
   name?: true
   color?: true
 }
 
 export type IssueLabelCountAggregateInputType = {
   id?: true
-  projectId?: true
   name?: true
   color?: true
   _all?: true
@@ -179,7 +169,6 @@ export type IssueLabelGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inter
 
 export type IssueLabelGroupByOutputType = {
   id: number
-  projectId: number
   name: string
   color: string
   _count: IssueLabelCountAggregateOutputType | null
@@ -209,38 +198,30 @@ export type IssueLabelWhereInput = {
   OR?: Prisma.IssueLabelWhereInput[]
   NOT?: Prisma.IssueLabelWhereInput | Prisma.IssueLabelWhereInput[]
   id?: Prisma.IntFilter<"IssueLabel"> | number
-  projectId?: Prisma.IntFilter<"IssueLabel"> | number
   name?: Prisma.StringFilter<"IssueLabel"> | string
   color?: Prisma.StringFilter<"IssueLabel"> | string
-  project?: Prisma.XOR<Prisma.IssueProjectScalarRelationFilter, Prisma.IssueProjectWhereInput>
   issues?: Prisma.IssueLabelLinkListRelationFilter
 }
 
 export type IssueLabelOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   color?: Prisma.SortOrder
-  project?: Prisma.IssueProjectOrderByWithRelationInput
   issues?: Prisma.IssueLabelLinkOrderByRelationAggregateInput
 }
 
 export type IssueLabelWhereUniqueInput = Prisma.AtLeast<{
   id?: number
-  projectId_name?: Prisma.IssueLabelProjectIdNameCompoundUniqueInput
+  name?: string
   AND?: Prisma.IssueLabelWhereInput | Prisma.IssueLabelWhereInput[]
   OR?: Prisma.IssueLabelWhereInput[]
   NOT?: Prisma.IssueLabelWhereInput | Prisma.IssueLabelWhereInput[]
-  projectId?: Prisma.IntFilter<"IssueLabel"> | number
-  name?: Prisma.StringFilter<"IssueLabel"> | string
   color?: Prisma.StringFilter<"IssueLabel"> | string
-  project?: Prisma.XOR<Prisma.IssueProjectScalarRelationFilter, Prisma.IssueProjectWhereInput>
   issues?: Prisma.IssueLabelLinkListRelationFilter
-}, "id" | "projectId_name">
+}, "id" | "name">
 
 export type IssueLabelOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   color?: Prisma.SortOrder
   _count?: Prisma.IssueLabelCountOrderByAggregateInput
@@ -255,7 +236,6 @@ export type IssueLabelScalarWhereWithAggregatesInput = {
   OR?: Prisma.IssueLabelScalarWhereWithAggregatesInput[]
   NOT?: Prisma.IssueLabelScalarWhereWithAggregatesInput | Prisma.IssueLabelScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"IssueLabel"> | number
-  projectId?: Prisma.IntWithAggregatesFilter<"IssueLabel"> | number
   name?: Prisma.StringWithAggregatesFilter<"IssueLabel"> | string
   color?: Prisma.StringWithAggregatesFilter<"IssueLabel"> | string
 }
@@ -263,13 +243,11 @@ export type IssueLabelScalarWhereWithAggregatesInput = {
 export type IssueLabelCreateInput = {
   name: string
   color?: string
-  project: Prisma.IssueProjectCreateNestedOneWithoutLabelsInput
   issues?: Prisma.IssueLabelLinkCreateNestedManyWithoutLabelInput
 }
 
 export type IssueLabelUncheckedCreateInput = {
   id?: number
-  projectId: number
   name: string
   color?: string
   issues?: Prisma.IssueLabelLinkUncheckedCreateNestedManyWithoutLabelInput
@@ -278,13 +256,11 @@ export type IssueLabelUncheckedCreateInput = {
 export type IssueLabelUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutLabelsNestedInput
   issues?: Prisma.IssueLabelLinkUpdateManyWithoutLabelNestedInput
 }
 
 export type IssueLabelUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
   issues?: Prisma.IssueLabelLinkUncheckedUpdateManyWithoutLabelNestedInput
@@ -292,7 +268,6 @@ export type IssueLabelUncheckedUpdateInput = {
 
 export type IssueLabelCreateManyInput = {
   id?: number
-  projectId: number
   name: string
   color?: string
 }
@@ -304,102 +279,39 @@ export type IssueLabelUpdateManyMutationInput = {
 
 export type IssueLabelUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
-export type IssueLabelListRelationFilter = {
-  every?: Prisma.IssueLabelWhereInput
-  some?: Prisma.IssueLabelWhereInput
-  none?: Prisma.IssueLabelWhereInput
-}
-
-export type IssueLabelOrderByRelationAggregateInput = {
-  _count?: Prisma.SortOrder
-}
-
-export type IssueLabelProjectIdNameCompoundUniqueInput = {
-  projectId: number
-  name: string
-}
-
 export type IssueLabelCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   color?: Prisma.SortOrder
 }
 
 export type IssueLabelAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
 }
 
 export type IssueLabelMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   color?: Prisma.SortOrder
 }
 
 export type IssueLabelMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   color?: Prisma.SortOrder
 }
 
 export type IssueLabelSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  projectId?: Prisma.SortOrder
 }
 
 export type IssueLabelScalarRelationFilter = {
   is?: Prisma.IssueLabelWhereInput
   isNot?: Prisma.IssueLabelWhereInput
-}
-
-export type IssueLabelCreateNestedManyWithoutProjectInput = {
-  create?: Prisma.XOR<Prisma.IssueLabelCreateWithoutProjectInput, Prisma.IssueLabelUncheckedCreateWithoutProjectInput> | Prisma.IssueLabelCreateWithoutProjectInput[] | Prisma.IssueLabelUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueLabelCreateOrConnectWithoutProjectInput | Prisma.IssueLabelCreateOrConnectWithoutProjectInput[]
-  createMany?: Prisma.IssueLabelCreateManyProjectInputEnvelope
-  connect?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-}
-
-export type IssueLabelUncheckedCreateNestedManyWithoutProjectInput = {
-  create?: Prisma.XOR<Prisma.IssueLabelCreateWithoutProjectInput, Prisma.IssueLabelUncheckedCreateWithoutProjectInput> | Prisma.IssueLabelCreateWithoutProjectInput[] | Prisma.IssueLabelUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueLabelCreateOrConnectWithoutProjectInput | Prisma.IssueLabelCreateOrConnectWithoutProjectInput[]
-  createMany?: Prisma.IssueLabelCreateManyProjectInputEnvelope
-  connect?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-}
-
-export type IssueLabelUpdateManyWithoutProjectNestedInput = {
-  create?: Prisma.XOR<Prisma.IssueLabelCreateWithoutProjectInput, Prisma.IssueLabelUncheckedCreateWithoutProjectInput> | Prisma.IssueLabelCreateWithoutProjectInput[] | Prisma.IssueLabelUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueLabelCreateOrConnectWithoutProjectInput | Prisma.IssueLabelCreateOrConnectWithoutProjectInput[]
-  upsert?: Prisma.IssueLabelUpsertWithWhereUniqueWithoutProjectInput | Prisma.IssueLabelUpsertWithWhereUniqueWithoutProjectInput[]
-  createMany?: Prisma.IssueLabelCreateManyProjectInputEnvelope
-  set?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  disconnect?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  delete?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  connect?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  update?: Prisma.IssueLabelUpdateWithWhereUniqueWithoutProjectInput | Prisma.IssueLabelUpdateWithWhereUniqueWithoutProjectInput[]
-  updateMany?: Prisma.IssueLabelUpdateManyWithWhereWithoutProjectInput | Prisma.IssueLabelUpdateManyWithWhereWithoutProjectInput[]
-  deleteMany?: Prisma.IssueLabelScalarWhereInput | Prisma.IssueLabelScalarWhereInput[]
-}
-
-export type IssueLabelUncheckedUpdateManyWithoutProjectNestedInput = {
-  create?: Prisma.XOR<Prisma.IssueLabelCreateWithoutProjectInput, Prisma.IssueLabelUncheckedCreateWithoutProjectInput> | Prisma.IssueLabelCreateWithoutProjectInput[] | Prisma.IssueLabelUncheckedCreateWithoutProjectInput[]
-  connectOrCreate?: Prisma.IssueLabelCreateOrConnectWithoutProjectInput | Prisma.IssueLabelCreateOrConnectWithoutProjectInput[]
-  upsert?: Prisma.IssueLabelUpsertWithWhereUniqueWithoutProjectInput | Prisma.IssueLabelUpsertWithWhereUniqueWithoutProjectInput[]
-  createMany?: Prisma.IssueLabelCreateManyProjectInputEnvelope
-  set?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  disconnect?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  delete?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  connect?: Prisma.IssueLabelWhereUniqueInput | Prisma.IssueLabelWhereUniqueInput[]
-  update?: Prisma.IssueLabelUpdateWithWhereUniqueWithoutProjectInput | Prisma.IssueLabelUpdateWithWhereUniqueWithoutProjectInput[]
-  updateMany?: Prisma.IssueLabelUpdateManyWithWhereWithoutProjectInput | Prisma.IssueLabelUpdateManyWithWhereWithoutProjectInput[]
-  deleteMany?: Prisma.IssueLabelScalarWhereInput | Prisma.IssueLabelScalarWhereInput[]
 }
 
 export type IssueLabelCreateNestedOneWithoutIssuesInput = {
@@ -416,64 +328,13 @@ export type IssueLabelUpdateOneRequiredWithoutIssuesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.IssueLabelUpdateToOneWithWhereWithoutIssuesInput, Prisma.IssueLabelUpdateWithoutIssuesInput>, Prisma.IssueLabelUncheckedUpdateWithoutIssuesInput>
 }
 
-export type IssueLabelCreateWithoutProjectInput = {
-  name: string
-  color?: string
-  issues?: Prisma.IssueLabelLinkCreateNestedManyWithoutLabelInput
-}
-
-export type IssueLabelUncheckedCreateWithoutProjectInput = {
-  id?: number
-  name: string
-  color?: string
-  issues?: Prisma.IssueLabelLinkUncheckedCreateNestedManyWithoutLabelInput
-}
-
-export type IssueLabelCreateOrConnectWithoutProjectInput = {
-  where: Prisma.IssueLabelWhereUniqueInput
-  create: Prisma.XOR<Prisma.IssueLabelCreateWithoutProjectInput, Prisma.IssueLabelUncheckedCreateWithoutProjectInput>
-}
-
-export type IssueLabelCreateManyProjectInputEnvelope = {
-  data: Prisma.IssueLabelCreateManyProjectInput | Prisma.IssueLabelCreateManyProjectInput[]
-  skipDuplicates?: boolean
-}
-
-export type IssueLabelUpsertWithWhereUniqueWithoutProjectInput = {
-  where: Prisma.IssueLabelWhereUniqueInput
-  update: Prisma.XOR<Prisma.IssueLabelUpdateWithoutProjectInput, Prisma.IssueLabelUncheckedUpdateWithoutProjectInput>
-  create: Prisma.XOR<Prisma.IssueLabelCreateWithoutProjectInput, Prisma.IssueLabelUncheckedCreateWithoutProjectInput>
-}
-
-export type IssueLabelUpdateWithWhereUniqueWithoutProjectInput = {
-  where: Prisma.IssueLabelWhereUniqueInput
-  data: Prisma.XOR<Prisma.IssueLabelUpdateWithoutProjectInput, Prisma.IssueLabelUncheckedUpdateWithoutProjectInput>
-}
-
-export type IssueLabelUpdateManyWithWhereWithoutProjectInput = {
-  where: Prisma.IssueLabelScalarWhereInput
-  data: Prisma.XOR<Prisma.IssueLabelUpdateManyMutationInput, Prisma.IssueLabelUncheckedUpdateManyWithoutProjectInput>
-}
-
-export type IssueLabelScalarWhereInput = {
-  AND?: Prisma.IssueLabelScalarWhereInput | Prisma.IssueLabelScalarWhereInput[]
-  OR?: Prisma.IssueLabelScalarWhereInput[]
-  NOT?: Prisma.IssueLabelScalarWhereInput | Prisma.IssueLabelScalarWhereInput[]
-  id?: Prisma.IntFilter<"IssueLabel"> | number
-  projectId?: Prisma.IntFilter<"IssueLabel"> | number
-  name?: Prisma.StringFilter<"IssueLabel"> | string
-  color?: Prisma.StringFilter<"IssueLabel"> | string
-}
-
 export type IssueLabelCreateWithoutIssuesInput = {
   name: string
   color?: string
-  project: Prisma.IssueProjectCreateNestedOneWithoutLabelsInput
 }
 
 export type IssueLabelUncheckedCreateWithoutIssuesInput = {
   id?: number
-  projectId: number
   name: string
   color?: string
 }
@@ -497,36 +358,9 @@ export type IssueLabelUpdateToOneWithWhereWithoutIssuesInput = {
 export type IssueLabelUpdateWithoutIssuesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
-  project?: Prisma.IssueProjectUpdateOneRequiredWithoutLabelsNestedInput
 }
 
 export type IssueLabelUncheckedUpdateWithoutIssuesInput = {
-  id?: Prisma.IntFieldUpdateOperationsInput | number
-  projectId?: Prisma.IntFieldUpdateOperationsInput | number
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  color?: Prisma.StringFieldUpdateOperationsInput | string
-}
-
-export type IssueLabelCreateManyProjectInput = {
-  id?: number
-  name: string
-  color?: string
-}
-
-export type IssueLabelUpdateWithoutProjectInput = {
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  color?: Prisma.StringFieldUpdateOperationsInput | string
-  issues?: Prisma.IssueLabelLinkUpdateManyWithoutLabelNestedInput
-}
-
-export type IssueLabelUncheckedUpdateWithoutProjectInput = {
-  id?: Prisma.IntFieldUpdateOperationsInput | number
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  color?: Prisma.StringFieldUpdateOperationsInput | string
-  issues?: Prisma.IssueLabelLinkUncheckedUpdateManyWithoutLabelNestedInput
-}
-
-export type IssueLabelUncheckedUpdateManyWithoutProjectInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   color?: Prisma.StringFieldUpdateOperationsInput | string
@@ -565,59 +399,45 @@ export type IssueLabelCountOutputTypeCountIssuesArgs<ExtArgs extends runtime.Typ
 
 export type IssueLabelSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
   name?: boolean
   color?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   issues?: boolean | Prisma.IssueLabel$issuesArgs<ExtArgs>
   _count?: boolean | Prisma.IssueLabelCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issueLabel"]>
 
 export type IssueLabelSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
   name?: boolean
   color?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issueLabel"]>
 
 export type IssueLabelSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  projectId?: boolean
   name?: boolean
   color?: boolean
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issueLabel"]>
 
 export type IssueLabelSelectScalar = {
   id?: boolean
-  projectId?: boolean
   name?: boolean
   color?: boolean
 }
 
-export type IssueLabelOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "projectId" | "name" | "color", ExtArgs["result"]["issueLabel"]>
+export type IssueLabelOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "color", ExtArgs["result"]["issueLabel"]>
 export type IssueLabelInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
   issues?: boolean | Prisma.IssueLabel$issuesArgs<ExtArgs>
   _count?: boolean | Prisma.IssueLabelCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type IssueLabelIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
-}
-export type IssueLabelIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  project?: boolean | Prisma.IssueProjectDefaultArgs<ExtArgs>
-}
+export type IssueLabelIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type IssueLabelIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $IssueLabelPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "IssueLabel"
   objects: {
-    project: Prisma.$IssueProjectPayload<ExtArgs>
     issues: Prisma.$IssueLabelLinkPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
-    projectId: number
     name: string
     color: string
   }, ExtArgs["result"]["issueLabel"]>
@@ -1014,7 +834,6 @@ readonly fields: IssueLabelFieldRefs;
  */
 export interface Prisma__IssueLabelClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  project<T extends Prisma.IssueProjectDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueProjectDefaultArgs<ExtArgs>>): Prisma.Prisma__IssueProjectClient<runtime.Types.Result.GetResult<Prisma.$IssueProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   issues<T extends Prisma.IssueLabel$issuesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueLabel$issuesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueLabelLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1046,7 +865,6 @@ export interface Prisma__IssueLabelClient<T, Null = never, ExtArgs extends runti
  */
 export interface IssueLabelFieldRefs {
   readonly id: Prisma.FieldRef<"IssueLabel", 'Int'>
-  readonly projectId: Prisma.FieldRef<"IssueLabel", 'Int'>
   readonly name: Prisma.FieldRef<"IssueLabel", 'String'>
   readonly color: Prisma.FieldRef<"IssueLabel", 'String'>
 }
@@ -1303,10 +1121,6 @@ export type IssueLabelCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Exte
    */
   data: Prisma.IssueLabelCreateManyInput | Prisma.IssueLabelCreateManyInput[]
   skipDuplicates?: boolean
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.IssueLabelIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1377,10 +1191,6 @@ export type IssueLabelUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Exte
    * Limit how many IssueLabels to update.
    */
   limit?: number
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.IssueLabelIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**

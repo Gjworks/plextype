@@ -148,11 +148,6 @@ export type SocialLoginAccount = Prisma.SocialLoginAccountModel
  */
 export type AuditLog = Prisma.AuditLogModel
 /**
- * Model IssueProject
- * 
- */
-export type IssueProject = Prisma.IssueProjectModel
-/**
  * Model Issue
  * 
  */
