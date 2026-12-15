@@ -1,52 +1,9 @@
 import type { MetadataRoute } from "next";
-import { getPublicSiteSettingsAction } from "@/modules/admin/actions/settings.action";
+import { buildWebManifest } from "@/core/utils/pwa/manifest";
 
 export const dynamic = "force-dynamic";
 
+// 기본 매니페스트. 밝은 테마용은 /manifest-light.webmanifest이며 고르는 규칙은 @/core/utils/pwa/iconTheme에 있다.
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const siteSettings = await getPublicSiteSettingsAction();
-  const appName = siteSettings.data?.appName || "plextype";
-  const projectTitle = siteSettings.data?.projectTitle || appName;
-
-  return {
-    name: projectTitle,
-    short_name: appName,
-    description: `${projectTitle} web application`,
-    id: "/",
-    start_url: "/",
-    scope: "/",
-    display: "standalone",
-    display_override: ["window-controls-overlay", "standalone"],
-    launch_handler: {
-      client_mode: "navigate-existing",
-    } as any,
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
-    icons: [
-      {
-        src: "/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "maskable",
-      },
-      {
-        src: "/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
-    ],
-  };
+  return buildWebManifest("dark");
 }
