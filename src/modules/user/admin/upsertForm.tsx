@@ -8,6 +8,7 @@ import Alert from "@components/message/Alert";
 import Button from "@components/button/Button";
 import InputField from "@components/form/InputField";
 import { saveUserAction } from "@/modules/user/actions/user.action";
+import { withIdentityCheck } from "@/modules/user/passkey/identityCheck";
 
 type UpsertFormProps = {
   user?: any;
@@ -125,7 +126,7 @@ const UpsertForm = ({ user, groupList }: UpsertFormProps) => {
     selectedGroups.forEach((id) => formData.append("groups[]", String(id)));
 
     startTransition(async () => {
-      const res = await saveUserAction(formData);
+      const res = await withIdentityCheck(() => saveUserAction(formData));
 
       if (!res.success) {
         if (res.fieldErrors) {

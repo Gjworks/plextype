@@ -10,6 +10,7 @@ const userNav = [
   { title: "알림센터", route: "/user/notifications" },
   { title: "회원 정보", route: "/user/userUpdate" },
   { title: "개인 설정", route: "/user/preferences" },
+  { title: "로그인·보안", route: "/user/security" },
   { title: "회원 탈퇴", route: "/user/userDelete" },
 ];
 const socialLoginNav = { title: "소셜 로그인", route: SOCIAL_LOGIN_LINKS_PATH };

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LockKeyhole, ShieldCheck, UserRound } from "lucide-react";
 import { AuthSettingsData } from "@/modules/user/actions/settings.type";
 import { updateAuthSettingsAdminAction } from "@/modules/user/actions/settings.action";
+import { withIdentityCheck } from "@/modules/user/passkey/identityCheck";
 import Button from "@components/button/Button";
 import InputField from "@components/form/InputField";
 import { updateUserLayoutAdminAction } from "../actions/user-layout.action";
@@ -80,8 +81,15 @@ const defaultAuthSettings: AuthSettingsData = {
   loginLockMinutes: 15,
   accessTokenExpiresIn: "1h",
   refreshTokenExpiresIn: "4h",
+  rememberLoginEnabled: true,
+  rememberLoginExpiresIn: "30d",
+  mobileLoginExpiresIn: "365d",
+  sessionMaxLifetime: "0d",
+  passkeyEnabled: true,
   allowConcurrentSessions: true,
   adminSessionGuard: true,
+  adminReverifyEnabled: false,
+  adminReverifyInterval: "12h",
 };
 
 const Settings = ({
@@ -128,6 +136,12 @@ const Settings = ({
   const accessTokenExpiresInRef = useRef<HTMLInputElement>(null);
 
   const refreshTokenExpiresInRef = useRef<HTMLInputElement>(null);
+
+  const rememberLoginExpiresInRef = useRef<HTMLInputElement>(null);
+
+  const mobileLoginExpiresInRef = useRef<HTMLInputElement>(null);
+
+  const sessionMaxLifetimeRef = useRef<HTMLInputElement>(null);
 
   const handleSiteSelectChange =
     (field: "userLayout") => (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -183,7 +197,7 @@ const Settings = ({
         }
         return;
       }
-      const result = await updateAuthSettingsAdminAction(formData);
+      const result = await withIdentityCheck(() => updateAuthSettingsAdminAction(formData));
       if (!result.success) {
         if (result.fieldErrors) {
           setFieldErrors(result.fieldErrors);
@@ -199,6 +213,12 @@ const Settings = ({
             accessTokenExpiresInRef.current?.focus();
           else if (result.fieldErrors.refreshTokenExpiresIn)
             refreshTokenExpiresInRef.current?.focus();
+          else if (result.fieldErrors.rememberLoginExpiresIn)
+            rememberLoginExpiresInRef.current?.focus();
+          else if (result.fieldErrors.mobileLoginExpiresIn)
+            mobileLoginExpiresInRef.current?.focus();
+          else if (result.fieldErrors.sessionMaxLifetime)
+            sessionMaxLifetimeRef.current?.focus();
         } else {
           setFormMessage({ type: "error", message: result.message });
         }
@@ -425,6 +445,79 @@ const Settings = ({
               </div>
             </FieldRow>
             <FieldRow
+              label="로그인 유지"
+              description="로그인 화면에서 '로그인 유지'를 고른 기기에 Refresh Token 대신 적용할 유지 시간입니다. 마지막 사용 뒤 이 시간이 지나면 다시 로그인합니다. 개인용 사이트는 30d처럼 길게, 공용 기기가 많은 커뮤니티는 짧게 두거나 꺼둡니다."
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                <UploadTogglePolicy
+                  title="로그인 유지 허용"
+                  description="켜두면 로그인 화면에 '로그인 유지' 선택이 나타납니다. 꺼두면 모든 로그인이 Refresh Token 시간을 따릅니다."
+                  name="rememberLoginEnabled"
+                  checked={authSettings.rememberLoginEnabled}
+                  onChange={handleAuthToggleChange("rememberLoginEnabled")}
+                />
+                <InputField
+                  ref={rememberLoginExpiresInRef}
+                  inputTitle="로그인 유지 시간"
+                  name="rememberLoginExpiresIn"
+                  value={authSettings.rememberLoginExpiresIn}
+                  onChange={handleAuthInputChange("rememberLoginExpiresIn")}
+                  error={fieldErrors?.rememberLoginExpiresIn}
+                  placeholder="30d"
+                  hideLabel
+                />
+              </div>
+            </FieldRow>
+            <FieldRow
+              label="앱·유지 상한"
+              description="앱 로그인 유지 시간은 모바일 앱으로 로그인한 기기에 적용합니다. 로그인 유지 상한은 계속 쓰고 있는 기기도 로그인한 뒤 이 시간이 지나면 다시 로그인하게 합니다. 상한을 두지 않으려면 0d로 둡니다."
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <div className="mb-3 text-sm font-semibold text-gray-800 dark:text-dark-100">
+                    앱 로그인 유지 시간
+                  </div>
+                  <InputField
+                    ref={mobileLoginExpiresInRef}
+                    inputTitle="앱 로그인 유지 시간"
+                    name="mobileLoginExpiresIn"
+                    value={authSettings.mobileLoginExpiresIn}
+                    onChange={handleAuthInputChange("mobileLoginExpiresIn")}
+                    error={fieldErrors?.mobileLoginExpiresIn}
+                    placeholder="365d"
+                    hideLabel
+                  />
+                </div>
+                <div>
+                  <div className="mb-3 text-sm font-semibold text-gray-800 dark:text-dark-100">
+                    로그인 유지 상한
+                  </div>
+                  <InputField
+                    ref={sessionMaxLifetimeRef}
+                    inputTitle="로그인 유지 상한"
+                    name="sessionMaxLifetime"
+                    value={authSettings.sessionMaxLifetime}
+                    onChange={handleAuthInputChange("sessionMaxLifetime")}
+                    error={fieldErrors?.sessionMaxLifetime}
+                    placeholder="0d"
+                    hideLabel
+                  />
+                </div>
+              </div>
+            </FieldRow>
+            <FieldRow
+              label="패스키"
+              description="비밀번호 대신 기기의 지문·얼굴 인식이나 화면 잠금으로 로그인하는 방식입니다. 회원이 마이페이지의 로그인·보안에서 등록하면 로그인 화면의 '패스키로 로그인'으로 들어올 수 있습니다. HTTPS로 접속하는 사이트에서만 동작합니다."
+            >
+              <UploadTogglePolicy
+                title="패스키 로그인 허용"
+                description="꺼두면 로그인 화면의 패스키 버튼과 회원의 등록 화면이 사라지고, 등록해 둔 패스키로도 로그인할 수 없습니다."
+                name="passkeyEnabled"
+                checked={authSettings.passkeyEnabled}
+                onChange={handleAuthToggleChange("passkeyEnabled")}
+              />
+            </FieldRow>
+            <FieldRow
               label="로그인 실패 제한"
               description="같은 계정과 IP 조합에서 로그인 실패가 반복될 때 잠금 처리합니다. 예: 15분 동안 5회 실패하면 15분간 로그인을 막습니다."
             >
@@ -513,6 +606,34 @@ const Settings = ({
                   checked={authSettings.adminSessionGuard}
                   onChange={handleAuthToggleChange("adminSessionGuard")}
                 />
+              </div>
+            </FieldRow>
+            <FieldRow
+              label="관리자 재확인"
+              description="로그인한 관리자에게 패스키나 비밀번호로 본인 확인을 한 번 더 받습니다. 오래 켜 둔 브라우저나 빼앗긴 로그인 상태로 관리자 화면을 여는 것을 막습니다. 인증 설정 변경, 관리자 권한 변경, 회원 삭제는 주기와 관계없이 최근 15분 안의 확인을 요구합니다."
+            >
+              <div className="grid gap-3 md:grid-cols-2">
+                <UploadTogglePolicy
+                  title="관리자 재확인 사용"
+                  description="켜두면 마지막 본인 확인 뒤 재확인 주기가 지난 관리자는 관리자 화면에 들어갈 때 다시 확인합니다. 패스키를 등록한 관리자는 로그인할 때마다 처음 들어가면서 한 번 확인합니다."
+                  name="adminReverifyEnabled"
+                  checked={authSettings.adminReverifyEnabled}
+                  onChange={handleAuthToggleChange("adminReverifyEnabled")}
+                />
+                <div>
+                  <div className="mb-3 text-sm font-semibold text-gray-800 dark:text-dark-100">
+                    재확인 주기
+                  </div>
+                  <InputField
+                    inputTitle="재확인 주기"
+                    name="adminReverifyInterval"
+                    value={authSettings.adminReverifyInterval}
+                    onChange={handleAuthInputChange("adminReverifyInterval")}
+                    error={fieldErrors?.adminReverifyInterval}
+                    placeholder="12h"
+                    hideLabel
+                  />
+                </div>
               </div>
             </FieldRow>
           </SectionShell>

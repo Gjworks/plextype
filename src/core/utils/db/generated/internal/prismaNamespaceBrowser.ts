@@ -73,6 +73,8 @@ export const ModelName = {
   NotificationBroadcast: 'NotificationBroadcast',
   NotificationBroadcastRecipient: 'NotificationBroadcastRecipient',
   ApiToken: 'ApiToken',
+  UserSession: 'UserSession',
+  UserPasskey: 'UserPasskey',
   SocialLoginAccount: 'SocialLoginAccount',
   AuditLog: 'AuditLog',
   IssueProject: 'IssueProject',
@@ -109,7 +111,6 @@ export const UserScalarFieldEnum = {
   email_address: 'email_address',
   nickName: 'nickName',
   password: 'password',
-  refreshToken: 'refreshToken',
   createdAt: 'createdAt',
   updateAt: 'updateAt',
   isAdmin: 'isAdmin',
@@ -447,6 +448,38 @@ export const ApiTokenScalarFieldEnum = {
 } as const
 
 export type ApiTokenScalarFieldEnum = (typeof ApiTokenScalarFieldEnum)[keyof typeof ApiTokenScalarFieldEnum]
+
+
+export const UserSessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  refreshTokenHash: 'refreshTokenHash',
+  lifetimeSeconds: 'lifetimeSeconds',
+  expiresAt: 'expiresAt',
+  client: 'client',
+  userAgent: 'userAgent',
+  ip: 'ip',
+  createdAt: 'createdAt',
+  lastUsedAt: 'lastUsedAt'
+} as const
+
+export type UserSessionScalarFieldEnum = (typeof UserSessionScalarFieldEnum)[keyof typeof UserSessionScalarFieldEnum]
+
+
+export const UserPasskeyScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  credentialId: 'credentialId',
+  publicKey: 'publicKey',
+  algorithm: 'algorithm',
+  signCount: 'signCount',
+  transports: 'transports',
+  name: 'name',
+  createdAt: 'createdAt',
+  lastUsedAt: 'lastUsedAt'
+} as const
+
+export type UserPasskeyScalarFieldEnum = (typeof UserPasskeyScalarFieldEnum)[keyof typeof UserPasskeyScalarFieldEnum]
 
 
 export const SocialLoginAccountScalarFieldEnum = {

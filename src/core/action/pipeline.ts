@@ -8,11 +8,23 @@ export type Viewer = {
   isAdmin: boolean;
   groups: number[];
   nickName?: string | null;
+  // 이 요청의 액세스 토큰이 속한 기기 세션(UserSession)의 id. 본인 재확인 여부를 세션 단위로 본다.
+  sessionId?: string;
 };
 
 // guest는 누구나, member는 로그인한 회원, admin은 관리자만 통과한다.
 // { permission }은 그 기능 권한(src/core/utils/permission)을 받은 회원과 관리자만 통과한다.
 export type AuthRule = "guest" | "member" | "admin" | { permission: string };
+
+// 실행하기 전에 요구하는 본인 재확인(src/core/utils/auth/reverify.ts).
+export type ConfirmIdentityRule = {
+  // 이 시간(초) 안에 패스키나 비밀번호로 본인 확인을 한 회원만 통과한다. 오래되었으면 code "REVERIFY_REQUIRED"로 거절한다.
+  within: number;
+  // 로그인도 본인 확인으로 칠지. 생략하면 친다(방금 로그인한 회원에게는 다시 묻지 않는다).
+  // false면 패스키를 등록한 회원은 로그인한 뒤 따로 확인해야 통과한다. 패스키가 없는 회원의 로그인은 그래도 친다:
+  // 방금 넣은 비밀번호를 다시 받는 것은 확인을 더하지 못한다.
+  loginCounts?: boolean;
+};
 
 export type RateLimitRule = {
   // window초 동안 허용하는 횟수.

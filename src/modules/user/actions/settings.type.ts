@@ -36,8 +36,15 @@ export const AuthSettingsSchema = z.object({
     .max(1440, "잠금 시간이 너무 깁니다."),
   accessTokenExpiresIn: expiresInRule,
   refreshTokenExpiresIn: expiresInRule,
+  rememberLoginEnabled: z.boolean(),
+  rememberLoginExpiresIn: expiresInRule,
+  mobileLoginExpiresIn: expiresInRule,
+  sessionMaxLifetime: expiresInRule,
+  passkeyEnabled: z.boolean(),
   allowConcurrentSessions: z.boolean(),
   adminSessionGuard: z.boolean(),
+  adminReverifyEnabled: z.boolean(),
+  adminReverifyInterval: expiresInRule,
 });
 
 export type AuthSettingsParams = z.infer<typeof AuthSettingsSchema>;

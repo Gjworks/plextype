@@ -152,6 +152,16 @@ export type NotificationBroadcastRecipient = Prisma.NotificationBroadcastRecipie
  */
 export type ApiToken = Prisma.ApiTokenModel
 /**
+ * Model UserSession
+ * 
+ */
+export type UserSession = Prisma.UserSessionModel
+/**
+ * Model UserPasskey
+ * 
+ */
+export type UserPasskey = Prisma.UserPasskeyModel
+/**
  * Model SocialLoginAccount
  * 
  */

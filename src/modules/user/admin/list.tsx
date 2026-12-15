@@ -7,6 +7,7 @@ import { Activity, BellRing, Edit3, Plus, Search, Send, Trash2, UsersRound } fro
 
 import { UserInfo, UserListResponseData } from "@/modules/user/actions/_type";
 import { removeUserAction, sendUserNotificationAdminAction, updateUserStatusAdminAction } from "@/modules/user/actions/user.action";
+import { withIdentityCheck } from "@/modules/user/passkey/identityCheck";
 import {
   getUserTimelineAdminAction,
   UserTimelineFilter,
@@ -114,7 +115,7 @@ const AdminUserList = ({
 
     startTransition(async () => {
       try {
-        const results = await Promise.all(selectedIds.map((id) => removeUserAction(id)));
+        const results = await withIdentityCheck(() => Promise.all(selectedIds.map((id) => removeUserAction(id))));
         const hasError = results.some((res) => !res.success);
 
         alert(hasError ? "일부 회원 삭제 중 오류가 발생했습니다." : "성공적으로 삭제되었습니다.");

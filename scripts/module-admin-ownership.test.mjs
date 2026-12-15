@@ -11,7 +11,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(path.join(root, "package.json"));
 const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
 
+// 관리자 재확인(src/core/utils/auth/reverify.ts)은 꺼진 것으로 둔다. 이 파일은 권한 확인만 본다.
+const reverifyOff = {
+  currentAdminReverifyRequired: async () => false,
+  sensitiveReverifyRejection: async () => null,
+};
+
 function loader(stubs = {}) {
+  stubs = { "@/core/utils/auth/reverify": reverifyOff, ...stubs };
   const cache = new Map();
   function load(file) {
     if (cache.has(file)) return cache.get(file).exports;

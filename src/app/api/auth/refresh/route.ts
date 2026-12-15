@@ -1,16 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-import { getAccessTokenCookieOptions, getExpiredAuthCookieOptions, getRefreshTokenCookieOptions } from "@/core/utils/auth/authCookies";
+import { clearAuthCookies, setAuthCookies } from "@/core/utils/auth/authCookies";
 import { rotateRefreshSession } from "@/core/utils/auth/refreshSession";
-import { getAuthSettingsRuntimeAction } from "@/modules/user/actions/auth-settings";
 
 const failure = (status: number, code: string, message: string, clearCookies = true) => {
   const response = NextResponse.json({ success: false, code, type: "error", message, data: {} }, { status });
-  if (clearCookies) {
-    response.cookies.set("accessToken", "", getExpiredAuthCookieOptions());
-    response.cookies.set("refreshToken", "", getExpiredAuthCookieOptions());
-  }
+  if (clearCookies) clearAuthCookies(response);
   return response;
 };
 
@@ -21,11 +17,7 @@ export async function POST(): Promise<Response> {
   try {
     if (!refreshToken) return failure(401, "token_error", "refreshToken이 존재하지 않습니다.");
 
-    const authSettings = await getAuthSettingsRuntimeAction();
-    const result = await rotateRefreshSession(refreshToken, {
-      accessTokenExpiresIn: authSettings.accessTokenExpiresIn,
-      refreshTokenExpiresIn: authSettings.refreshTokenExpiresIn,
-    });
+    const result = await rotateRefreshSession(refreshToken);
 
     if (result.status === "invalid") return failure(401, "refreshToken_expires", "token이 만료되었습니다. 로그인을 새로 해주세요.");
     if (result.status === "inactive") return failure(403, "inactive_account", "현재 사용할 수 없는 계정입니다.");
@@ -39,8 +31,7 @@ export async function POST(): Promise<Response> {
       message: "토큰이 갱신되었습니다.",
       data: {},
     });
-    response.cookies.set("accessToken", result.accessToken, getAccessTokenCookieOptions(authSettings.accessTokenExpiresIn));
-    response.cookies.set("refreshToken", result.refreshToken, getRefreshTokenCookieOptions(authSettings.refreshTokenExpiresIn));
+    setAuthCookies(response, result);
     return response;
   } catch {
     return failure(500, "server_error", "서버 오류가 발생했습니다.", false);

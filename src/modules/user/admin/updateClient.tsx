@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Alert from "@components/message/Alert";
 
 import { saveUserAction } from "@/modules/user/actions/user.action";
+import { withIdentityCheck } from "@/modules/user/passkey/identityCheck";
 import InputField from "@components/form/InputField";
 import Button from "@components/button/Button";
 
@@ -57,7 +58,7 @@ const UpdateFormClient = ({ user, groupList }) => {
     selectedGroups.forEach((id) => formData.append("groups[]", id));
 
     startTransition(async () => {
-      const res = await saveUserAction(formData);
+      const res = await withIdentityCheck(() => saveUserAction(formData));
 
       if (!res.success) { // 실패 시
         setError({ type: res.type || "error", message: res.message });

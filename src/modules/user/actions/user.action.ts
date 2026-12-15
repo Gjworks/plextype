@@ -3,6 +3,7 @@
 
 import { cookies } from "next/headers";
 import { revokeUserSessions } from "@/core/utils/auth/jwtAuth";
+import { sensitiveReverifyRejection } from "@/core/utils/auth/reverify";
 import { withoutCredentials } from "@/core/utils/auth/safeUser";
 import { hashedPassword, verifyPassword } from "@utils/auth/password";
 import { saveUser, removeUser, getUserList, decodeUserToken, getUserSession } from "./user";
@@ -51,6 +52,12 @@ export const saveUserAction = async (formData: FormData, paths?: string): Promis
   let safeIsAdmin = false;
   if (isAdminRequest) {
     safeIsAdmin = formData.get("isAdmin") === "true";
+    // 관리자 권한을 주거나 거두는 저장은 방금 본인 확인을 한 관리자만 한다(관리자 재확인을 켠 사이트).
+    const wasAdmin = targetId ? Boolean((await query.findUserById(targetId))?.isAdmin) : false;
+    if (wasAdmin !== safeIsAdmin) {
+      const reverify = await sensitiveReverifyRejection();
+      if (reverify) return reverify;
+    }
   } else if (targetId) {
     const existingUser = await query.findUserById(targetId);
     if (!existingUser) return { success: false, type: "error", message: "회원정보가 없습니다." };
@@ -136,6 +143,12 @@ export const removeUserAction = async (id: number): Promise<ActionState<any>> =>
     // 권한 체크 로직 (예시)
     if (!loggedInfo.isAdmin && loggedInfo.id !== id) {
       return { success: false, type: "error", message: "권한이 없습니다." };
+    }
+
+    // 다른 회원을 지우는 것은 되돌릴 수 없으므로 방금 본인 확인을 한 관리자만 한다(관리자 재확인을 켠 사이트).
+    if (loggedInfo.id !== id) {
+      const reverify = await sensitiveReverifyRejection();
+      if (reverify) return reverify;
     }
 
     // 🌟 1. 알맹이(Core) 호출 (user.ts에 있는 함수)

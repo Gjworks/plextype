@@ -166,6 +166,7 @@ export const GET = defineApi({
 - 입력은 `FormData`와 객체를 모두 받습니다. `FormData`의 값은 문자열이므로 숫자와 불리언은 `z.coerce`로 받습니다.
 - 사용자에게 보여줄 실패는 `ActionError`로 던집니다. 그 밖의 예외는 서버 로그에만 남고 응답에는 고정 문구가 나갑니다.
 - `defineApi`의 응답은 성공이면 `{ success: true, type: "success", message: "", data }`, 실패면 `{ success: false, type: "error", code, message, data: null }`입니다. 상태 코드는 인증 없음 401, 권한 없음 403, 입력 오류 422(`fieldErrors` 포함), 요청 제한 429(`Retry-After` 헤더), 내부 오류 500입니다.
+- `confirmIdentity: { within: 300 }`을 달면 최근 300초 안에 패스키나 비밀번호로 본인 확인을 한 회원만 실행합니다. 오래되었으면 `code: "REVERIFY_REQUIRED"`로 실패하고, 화면은 `withIdentityCheck`(`@/modules/user/passkey/identityCheck`)로 호출을 감싸 확인받은 뒤 다시 실행합니다. 사용법은 확장 가이드(`src/extensions/docs/_docs/extensions.md`)의 "중요한 작업 전에 본인 재확인 받기"에 있습니다.
 - `rateLimit`은 로그인한 요청은 회원별로, 비로그인 요청은 IP별로 셉니다. Redis에 닿지 못하면 요청을 통과시키지 않고 실패로 처리합니다.
 
 ### 코어 동작에 끼어들기

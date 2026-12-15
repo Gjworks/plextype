@@ -101,14 +101,17 @@ export const markPasswordResetTokenUsed = async (id: number) => {
   `;
 };
 
+// 비밀번호가 바뀌면 이전 토큰은 credentialVersion이 달라져 거절된다. 쓸 수 없게 된 세션 줄도 함께 지운다.
 export const updateUserPasswordAndClearSession = async (userId: number, passwordHash: string) => {
-  await prisma.$executeRaw`
-    UPDATE "User"
-    SET "password" = ${passwordHash},
-        "refreshToken" = NULL,
-        "updateAt" = NOW()
-    WHERE "id" = ${userId}
-  `;
+  await prisma.$transaction([
+    prisma.$executeRaw`
+      UPDATE "User"
+      SET "password" = ${passwordHash},
+          "updateAt" = NOW()
+      WHERE "id" = ${userId}
+    `,
+    prisma.$executeRaw`DELETE FROM "UserSession" WHERE "userId" = ${userId}`,
+  ]);
 };
 
 export const findPublicSiteUrl = async () => {

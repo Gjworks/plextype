@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import RememberLoginField from "@/modules/user/tpl/shared/RememberLoginField";
+
 type SigninError = {
   message?: string;
   element?: string;
@@ -19,7 +21,8 @@ const getSafeRedirectPath = (value?: string | null) => {
 };
 
 // loginProviders: 로그인 페이지가 넘기는 다른 로그인 수단의 버튼 묶음(LoginProviderButtons). 등록된 수단이 없으면 비어 있다.
-const Signin = ({ loginProviders }: { loginProviders?: React.ReactNode }) => {
+// rememberLogin: 인증 설정이 로그인 유지를 허용하는지. true일 때만 "로그인 유지" 체크박스를 그린다.
+const Signin = ({ loginProviders, rememberLogin }: { loginProviders?: React.ReactNode; rememberLogin?: boolean }) => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -119,6 +122,8 @@ const Signin = ({ loginProviders }: { loginProviders?: React.ReactNode }) => {
           </span>
           {fieldErrors.password && <span className="text-xs text-red-600">{fieldErrors.password}</span>}
         </label>
+
+        {rememberLogin && <RememberLoginField />}
 
         <button
           type="submit"

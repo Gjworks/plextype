@@ -5,13 +5,14 @@ import type { z } from "zod";
 import type { ActionResponse } from "@/core/types/actions";
 import { recordAudit, type AuditEntry } from "@/core/utils/audit/audit";
 import { consumeRateLimit } from "@/core/utils/auth/rateLimit";
+import { assertAdminVerified, assertIdentityConfirmed } from "@/core/utils/auth/reverify";
 import { log, runWithLogContext } from "@/core/utils/log/logger";
 import { can } from "@/core/utils/permission/can";
 import { runGuards } from "@/core/utils/trigger/hookHub";
 import { dispatchTrigger } from "@/core/utils/trigger/triggerHub";
 import {
   ActionError, INTERNAL_ERROR_MESSAGE, authorize, rateLimitSubject, toPlainInput, validateInput,
-  type AuthRule, type RateLimitRule, type Viewer,
+  type AuthRule, type ConfirmIdentityRule, type RateLimitRule, type Viewer,
 } from "./pipeline";
 import { getClientIp, getViewer } from "./viewer";
 
@@ -29,6 +30,10 @@ export type ActionConfig<S extends z.ZodType | undefined, R> = {
   // zod 스키마. FormData는 일반 객체로 바꾼 뒤 검증하므로 숫자·불리언은 z.coerce로 받는다.
   input?: S;
   rateLimit?: RateLimitRule;
+  // 실행 전에 본인 재확인을 요구한다(예: { within: 300 }은 최근 5분 안에 패스키나 비밀번호로 확인한 회원만).
+  // 오래되었으면 응답의 code가 "REVERIFY_REQUIRED"다. 화면은 withIdentityCheck(@/modules/user/passkey/identityCheck)로 액션을 감싸 확인받고 다시 실행한다.
+  // 로그인한 요청에만 쓸 수 있어, auth가 guest여도 비로그인 요청은 거절한다.
+  confirmIdentity?: ConfirmIdentityRule;
   // 성공했을 때 감사 로그(AuditLog)에 남긴다. true면 입력을 metadata로 남기고, 함수면 대상과 설명을 직접 정한다.
   // 관리자 행위와 되돌리기 어려운 변경에 켠다. 조회 액션에는 켜지 않는다.
   audit?: boolean | ((context: ActionContext<S extends z.ZodType ? z.output<S> : unknown> & { result: ActionResponse<R> }) => Omit<AuditEntry, "action" | "actor">);
@@ -36,9 +41,9 @@ export type ActionConfig<S extends z.ZodType | undefined, R> = {
 };
 
 /**
- * 서버 액션의 공통 순서(인증 → 요청 제한 → 입력 검증 → guard → 핸들러 → 감사 로그 → 트리거 → 오류 처리)를 고정한다.
+ * 서버 액션의 공통 순서(인증 → 본인 재확인 → 요청 제한 → 입력 검증 → guard → 핸들러 → 감사 로그 → 트리거 → 오류 처리)를 고정한다.
  * 액션 이름으로 등록된 guard는 { input, viewer }를 받아 실행을 막을 수 있고, 성공하면 같은 이름의 트리거가 { args: [input], result, viewer }로 실행된다.
- * 핸들러는 업무 로직만 담고 ActionResponse를 돌려준다. 사용자에게 보여줄 실패는 ActionError로 던진다.
+ * 핸들러는 업무 로직만 담고 ActionResponse를 돌려준다. 사용자에게 보여줄 실패는 ActionError로 던지며, 그 code가 응답의 code로 나간다.
  * "use server" 파일에서 `export const saveSomethingAction = defineAction({ ... })`으로 쓴다.
  */
 export function defineAction<S extends z.ZodType | undefined = undefined, R = unknown>(config: ActionConfig<S, R>) {
@@ -48,6 +53,12 @@ export function defineAction<S extends z.ZodType | undefined = undefined, R = un
     try {
       const viewer = await getViewer();
       await authorize(config.auth ?? "member", viewer, can);
+      // 관리자 재확인을 켠 사이트는 본인 확인이 오래된 관리자의 요청을 REVERIFY_REQUIRED로 거절한다.
+      if (config.auth === "admin") await assertAdminVerified(viewer!);
+      if (config.confirmIdentity) {
+        if (!viewer?.id) throw new ActionError("로그인이 필요합니다.", { status: 401, code: "UNAUTHORIZED" });
+        await assertIdentityConfirmed(viewer, config.confirmIdentity);
+      }
 
       if (config.rateLimit) {
         const subject = rateLimitSubject(config.rateLimit, viewer, await getClientIp());
@@ -76,7 +87,7 @@ export function defineAction<S extends z.ZodType | undefined = undefined, R = un
       // redirect()와 notFound()는 예외로 동작하므로 삼키지 않고 Next.js에 넘긴다.
       unstable_rethrow(error);
       if (error instanceof ActionError) {
-        return { success: false, type: "error", message: error.message, ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}) };
+        return { success: false, type: "error", message: error.message, code: error.code, ...(error.fieldErrors ? { fieldErrors: error.fieldErrors } : {}) };
       }
       log.error("action.failed", { error });
       return { success: false, type: "error", message: INTERNAL_ERROR_MESSAGE };
@@ -88,4 +99,4 @@ export function defineAction<S extends z.ZodType | undefined = undefined, R = un
 }
 
 export { ActionError };
-export type { AuthRule, RateLimitRule, Viewer };
+export type { AuthRule, ConfirmIdentityRule, RateLimitRule, Viewer };

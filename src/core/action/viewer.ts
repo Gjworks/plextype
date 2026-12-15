@@ -15,6 +15,7 @@ export async function getViewer(): Promise<Viewer | null> {
     isAdmin: Boolean(verified.isAdmin),
     groups: verified.groups ?? [],
     nickName: verified.nickName,
+    sessionId: verified.sid,
   };
 }
 

@@ -3,13 +3,14 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import type { z } from "zod";
 import { consumeRateLimit } from "@/core/utils/auth/rateLimit";
+import { assertAdminVerified, assertIdentityConfirmed } from "@/core/utils/auth/reverify";
 import { verify } from "@/core/utils/auth/jwtAuth";
 import { log, runWithLogContext } from "@/core/utils/log/logger";
 import { can } from "@/core/utils/permission/can";
 import { readBearerToken, verifyApiToken } from "@/modules/user/actions/apiToken.query";
 import {
   ActionError, INTERNAL_ERROR_MESSAGE, authorize, clientIpFrom, rateLimitSubject, toPlainInput, validateInput,
-  type AuthRule, type RateLimitRule, type Viewer,
+  type AuthRule, type ConfirmIdentityRule, type RateLimitRule, type Viewer,
 } from "./pipeline";
 
 // API 토큰으로 부른 요청의 주인. auth가 { token }일 때만 있다.
@@ -32,6 +33,9 @@ export type ApiConfig<S extends z.ZodType | undefined, R, P> = {
   // GET·HEAD·DELETE는 쿼리 문자열을, 그 밖의 메서드는 본문(JSON 또는 폼)을 검증한다.
   input?: S;
   rateLimit?: RateLimitRule;
+  // 실행 전에 본인 재확인을 요구한다(defineAction의 confirmIdentity와 같다). 오래되었으면 403 REVERIFY_REQUIRED다.
+  // 회원의 로그인 세션에 남는 확인이라, API 토큰으로 부르는 API({ token })에는 쓸 수 없고 그 요청은 401로 거절한다.
+  confirmIdentity?: ConfirmIdentityRule;
   // 돌려준 값은 data에 담긴다. 상태 코드나 헤더를 직접 정하려면 Response를 돌려준다.
   handler: (context: ApiContext<S extends z.ZodType ? z.output<S> : unknown, P>) => Promise<R | Response>;
 };
@@ -69,11 +73,11 @@ async function viewerFrom(request: NextRequest): Promise<Viewer | null> {
   const token = readBearerToken(request.headers.get("authorization")) || request.cookies.get("accessToken")?.value;
   const verified = token ? await verify(token) : null;
   if (!verified?.id) return null;
-  return { id: verified.id, accountId: verified.accountId, isAdmin: Boolean(verified.isAdmin), groups: verified.groups ?? [], nickName: verified.nickName };
+  return { id: verified.id, accountId: verified.accountId, isAdmin: Boolean(verified.isAdmin), groups: verified.groups ?? [], nickName: verified.nickName, sessionId: verified.sid };
 }
 
 /**
- * route.ts의 메서드 핸들러를 만든다. 인증 → 요청 제한 → 입력 검증 → 핸들러 순서와 응답 형식을 고정한다.
+ * route.ts의 메서드 핸들러를 만든다. 인증 → 본인 재확인 → 요청 제한 → 입력 검증 → 핸들러 순서와 응답 형식을 고정한다.
  * 성공은 { success: true, type: "success", message: "", data }, 실패는 { success: false, type: "error", code, message, data: null }이다.
  * `export const GET = defineApi({ ... })`으로 쓴다.
  */
@@ -91,6 +95,12 @@ export function defineApi<S extends z.ZodType | undefined = undefined, R = unkno
       } else {
         viewer = await viewerFrom(request);
         await authorize(auth, viewer, can);
+        // 관리자 재확인을 켠 사이트는 본인 확인이 오래된 관리자의 요청을 REVERIFY_REQUIRED로 거절한다.
+        if (auth === "admin") await assertAdminVerified(viewer!);
+      }
+      if (config.confirmIdentity) {
+        if (!viewer?.id) throw new ActionError("로그인이 필요합니다.", { status: 401, code: "UNAUTHORIZED" });
+        await assertIdentityConfirmed(viewer, config.confirmIdentity);
       }
 
       if (config.rateLimit) {

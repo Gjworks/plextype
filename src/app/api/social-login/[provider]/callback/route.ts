@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { issueLoginSession } from "@/core/utils/auth/loginSession";
+import { wantsRememberLogin } from "@/core/utils/auth/rememberLogin";
 import { completeSocialLogin } from "@/modules/user/social/complete";
 import { getProviderConfig } from "@/modules/user/social/config";
 import { clientIp, consumeState, originFromHeaders, STATE_COOKIE, STATE_COOKIE_PATH } from "@/modules/user/social/flow";
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (outcome.type === "redirect") return leave(outcome.path);
 
     const response = leave(outcome.redirect);
-    await issueLoginSession(response, outcome.user, { ip: clientIp(request.headers), source: `social:${provider.key}`, notify: "web" });
+    await issueLoginSession(response, outcome.user, { ip: clientIp(request.headers), source: `social:${provider.key}`, notify: "web", userAgent: request.headers.get("user-agent"), remember: wantsRememberLogin(request.cookies) });
     return response;
   } catch (error) {
     console.error("Social Login Error:", error);

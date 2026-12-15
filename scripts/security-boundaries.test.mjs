@@ -101,23 +101,31 @@ test('forced logout requires admin and rejects wildcard user identifiers', async
 function authHarness() {
   process.env.JWT_SECRET = 'synthetic-regression-key-not-a-secret-000000';
   const store = new Map();
+  // 기기 두 대(s1, s2)가 로그인한 회원. 토큰의 sid가 가리키는 세션 줄만 조회 결과에 담긴다.
+  const session = id => ({ id, refreshTokenHash: null, expiresAt: new Date(Date.now() + 3600_000) });
   let user = { id: 7, accountId: 'member', nickName: 'Member', password: 'synthetic-hash',
-    refreshToken: null, status: 'active', isAdmin: false, userGroups: [{ groupId: 2 }] };
+    status: 'active', isAdmin: false, userGroups: [{ groupId: 2 }], sessions: [session('s1'), session('s2')] };
   const refresh = load('src/core/utils/auth/refreshToken.ts');
   const api = load('src/core/utils/auth/jwtAuth.ts', {
     jose,
-    '@/core/utils/db/prisma': { user: { findUnique: async () => user, updateMany: async ({ data }) => { Object.assign(user, data); return { count: 1 }; } } },
+    '@/core/utils/db/prisma': {
+      user: { findUnique: async ({ select }) => ({ ...user, sessions: user.sessions.filter(row => row.id === select?.sessions?.where?.id) }) },
+      userSession: { deleteMany: async ({ where }) => {
+        user.sessions = user.sessions.filter(row => (where.id ? row.id !== where.id : where.userId !== user.id));
+        return {};
+      } },
+    },
     '@/core/utils/redis/redis': { get: async key => store.get(key) || null,
       set: async (key, value, mode) => { if (mode !== 'NX' || !store.has(key)) store.set(key, value); return 'OK'; } },
     './refreshToken': refresh,
     '@/core/utils/date/timeToSeconds': load('src/core/utils/date/timeToSeconds.ts'),
   });
-  return { api, store, user, hash: refresh.hashRefreshToken };
+  return { api, store, user, hash: refresh.hashRefreshToken, session: id => user.sessions.find(row => row.id === id) };
 }
 
 test('access lifetime is capped and current DB permissions override JWT claims', async () => {
   const { api, user } = authHarness();
-  const token = await api.sign({ id: 7, isAdmin: true, groups: [1] }, '365d');
+  const token = await api.sign({ id: 7, sid: 's1', isAdmin: true, groups: [1] }, '365d');
   const raw = jose.decodeJwt(token);
   assert.equal(raw.exp - raw.iat, 3600);
   assert.equal((await api.verify(token)).isAdmin, false);
@@ -129,22 +137,52 @@ test('access lifetime is capped and current DB permissions override JWT claims',
 });
 
 test('logout/force revoke rejects copied access and refresh tokens, including bearer use', async () => {
-  const { api, user, hash } = authHarness();
-  const payload = { id: 7, accountId: 'member' };
+  const { api, hash, session } = authHarness();
+  const payload = { id: 7, sid: 's1', accountId: 'member' };
   const access = await api.sign(payload, '1h');
   const refresh = await api.refresh(payload, '30d');
-  user.refreshToken = hash(refresh);
+  session('s1').refreshTokenHash = hash(refresh);
   assert.ok(await api.verify(access)); assert.ok(await api.refreshVerify(refresh));
   await api.revokeUserSessions(7);
   assert.equal(await api.verify(access), null); assert.equal(await api.refreshVerify(refresh), null);
 });
 
-test('password changes, missing Redis state and refresh hash mismatch fail closed', async () => {
-  const { api, user, store, hash } = authHarness();
-  const access = await api.sign({ id: 7 }, '1h');
-  const refresh = await api.refresh({ id: 7 }, '30d');
+test('each device has its own session: logging out one device leaves the other signed in', async () => {
+  const { api, hash, session } = authHarness();
+  const tokens = {};
+  for (const sid of ['s1', 's2']) {
+    tokens[sid] = { access: await api.sign({ id: 7, sid }, '1h'), refresh: await api.refresh({ id: 7, sid }, '30d') };
+    session(sid).refreshTokenHash = hash(tokens[sid].refresh);
+  }
+  assert.ok(await api.refreshVerify(tokens.s1.refresh)); assert.ok(await api.refreshVerify(tokens.s2.refresh));
+  await api.revokeSession('s1');
+  assert.equal(await api.verify(tokens.s1.access), null); assert.equal(await api.refreshVerify(tokens.s1.refresh), null);
+  assert.equal((await api.verify(tokens.s2.access)).sid, 's2'); assert.ok(await api.refreshVerify(tokens.s2.refresh));
+});
+
+test('tokens need a live session row: no sid, an expired session and a rotated refresh token are rejected', async () => {
+  const { api, hash, session } = authHarness();
+  await assert.rejects(api.sign({ id: 7 }, '1h'), /Session ID required/);
+  const access = await api.sign({ id: 7, sid: 's1' }, '1h');
+  const refresh = await api.refresh({ id: 7, sid: 's1' }, '30d');
+  session('s1').refreshTokenHash = hash(refresh);
+  assert.equal((await api.inspectRefreshToken(refresh)).status, 'valid');
+  // 다른 값으로 갱신된 뒤의 옛 토큰은 reused로 구분된다. 갱신 쪽(refreshSession.ts)이 이 판정으로 세션을 끝낸다.
+  session('s1').refreshTokenHash = hash('rotated-to-another-token');
+  assert.deepEqual(await api.inspectRefreshToken(refresh), { status: 'reused', sessionId: 's1' });
   assert.equal(await api.refreshVerify(refresh), null);
-  user.refreshToken = hash(refresh);
+  assert.ok(await api.verify(access));
+  session('s1').expiresAt = new Date(Date.now() - 1000);
+  assert.equal(await api.verify(access), null);
+  assert.equal((await api.inspectRefreshToken(refresh)).status, 'invalid');
+});
+
+test('password changes, missing Redis state and refresh hash mismatch fail closed', async () => {
+  const { api, user, store, hash, session } = authHarness();
+  const access = await api.sign({ id: 7, sid: 's1' }, '1h');
+  const refresh = await api.refresh({ id: 7, sid: 's1' }, '30d');
+  assert.equal(await api.refreshVerify(refresh), null);
+  session('s1').refreshTokenHash = hash(refresh);
   assert.ok(await api.refreshVerify(refresh));
   user.password = 'changed';
   assert.equal(await api.verify(access), null); assert.equal(await api.refreshVerify(refresh), null);
@@ -154,11 +192,11 @@ test('password changes, missing Redis state and refresh hash mismatch fail close
 
 test('refresh cannot cross a logout or password-change boundary during reissuance', async () => {
   const { api, user } = authHarness();
-  const access = await api.sign({ id: 7 }, '1h');
+  const access = await api.sign({ id: 7, sid: 's1' }, '1h');
   const old = jose.decodeJwt(access);
   await api.revokeUserSessions(7);
   await assert.rejects(api.sign(old, '1h'), /revoked/);
-  const next = jose.decodeJwt(await api.sign({ id: 7 }, '1h'));
+  const next = jose.decodeJwt(await api.sign({ id: 7, sid: 's1' }, '1h'));
   user.password = 'changed';
   await assert.rejects(api.sign(next, '1h'), /Credentials changed/);
 });
@@ -319,7 +357,7 @@ test('legacy, expired, tampered and wrong-type JWTs are rejected', async () => {
   const secret = new TextEncoder().encode(process.env.JWT_SECRET);
   const legacy = await new jose.SignJWT({ id: 7, tokenType: 'access' }).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('1h').sign(secret);
   assert.equal(await api.verify(legacy), null);
-  const access = await api.sign({ id: 7 }, '1h');
+  const access = await api.sign({ id: 7, sid: 's1' }, '1h');
   assert.equal(await api.refreshVerify(access), null);
   const parts = access.split('.');
   parts[1] = Buffer.from(JSON.stringify({ ...jose.decodeJwt(access), isAdmin: true })).toString('base64url');
@@ -328,10 +366,18 @@ test('legacy, expired, tampered and wrong-type JWTs are rejected', async () => {
   assert.equal(await api.verify(expired), null);
 });
 
+const authCookies = () => load('src/core/utils/auth/authCookies.ts', { '@/core/utils/date/timeToSeconds': load('src/core/utils/date/timeToSeconds.ts') });
+// proxy가 쓰는 관리자 재확인. required가 true면 본인 확인이 오래된 관리자로 본다.
+const reverifyMocks = (required = false) => ({
+  '@/core/utils/auth/reverify': { ADMIN_REVERIFY_MESSAGE: 'reverify', adminReverifyRequired: async () => required },
+  '@/core/utils/auth/reverifyPolicy': load('src/core/utils/auth/reverifyPolicy.ts'),
+});
+
 test('original upload URLs are rewritten before static serving and dotted admin paths still require login', async () => {
   const api = load('src/core/proxy/defaultProxy.ts', {
     'next/server': { NextResponse: { next: () => ({ next: true }), rewrite: url => ({ rewrite: url.pathname }), redirect: url => ({ redirect: url.pathname }), json: () => ({ denied: true }) } },
     '@/core/utils/auth/jwtAuth': { verify: async () => null }, '@/core/utils/redis/redis': {},
+    '@/core/utils/auth/authCookies': authCookies(), '@/core/utils/auth/refreshSession': {}, ...reverifyMocks(),
   });
   const request = pathname => ({ method: 'GET', url: `http://localhost${pathname}`,
     nextUrl: { pathname, clone: () => new URL(`http://localhost${pathname}`) }, cookies: { get: () => undefined } });
@@ -339,7 +385,7 @@ test('original upload URLs are rewritten before static serving and dotted admin 
   assert.deepEqual(await api.proxy(request('/admin/file.csv')), { redirect: '/auth/signin' });
 });
 
-function proxyHarness(session = null) {
+function proxyHarness(session = null, { reverify = false } = {}) {
   let verified = 0;
   const touched = [];
   const api = load('src/core/proxy/defaultProxy.ts', {
@@ -347,6 +393,7 @@ function proxyHarness(session = null) {
       redirect: url => ({ redirect: url.pathname }), json: (_body, init) => ({ denied: init.status }) } },
     '@/core/utils/auth/jwtAuth': { verify: async () => { verified++; return session; } },
     '@/core/utils/redis/redis': { expire: async key => { touched.push(key); } },
+    '@/core/utils/auth/authCookies': authCookies(), '@/core/utils/auth/refreshSession': {}, ...reverifyMocks(reverify),
   });
   const request = (pathname, { method = 'GET', origin } = {}) => {
     const headers = { host: 'localhost', 'x-forwarded-for': '10.0.0.1', ...(origin ? { origin } : {}) };
@@ -387,8 +434,63 @@ test('proxy without an extension and with a pass-through extension decide every 
   assert.equal(member.verifiedCount(), 1);
 });
 
+test('proxy renews an expired access token from the refresh token and gives the new tokens to both sides', async () => {
+  const fresh = { userId: 1, accessToken: 'new-access', refreshToken: 'new-refresh', accessTokenMaxAge: 3600, refreshTokenMaxAge: 2592000 };
+  const harness = rotation => {
+    let rotations = 0;
+    const response = body => ({ ...body, cookies: { jar: {}, set(cookie) { this.jar[cookie.name] = [cookie.value, cookie.maxAge, cookie.httpOnly]; } } });
+    const api = load('src/core/proxy/defaultProxy.ts', {
+      'next/server': { NextResponse: { next: init => response({ next: init?.request?.headers.get('cookie') }), redirect: url => response({ redirect: url.pathname }) } },
+      // 갱신으로 받은 새 액세스 토큰만 유효하다. 요청에 실려 온 것은 만료되었다.
+      '@/core/utils/auth/jwtAuth': { verify: async token => (token === 'new-access' ? { id: 1, isAdmin: true } : null) },
+      '@/core/utils/redis/redis': { expire: async () => {} },
+      '@/core/utils/auth/authCookies': authCookies(), ...reverifyMocks(),
+      '@/core/utils/auth/refreshSession': { rotateRefreshSession: async token => { rotations++; assert.equal(token, 'old-refresh'); return rotation; } },
+    });
+    const request = (pathname, jar = { accessToken: 'expired', refreshToken: 'old-refresh', theme: 'dark' }) => {
+      const headers = new Headers({ host: 'localhost', cookie: Object.entries(jar).map(([name, value]) => `${name}=${value}`).join('; ') });
+      return { method: 'GET', url: `http://localhost${pathname}`, headers, nextUrl: Object.assign(new URL(`http://localhost${pathname}`), { clone: () => new URL(`http://localhost${pathname}`) }),
+        cookies: { get: name => (name in jar ? { value: jar[name] } : undefined) } };
+    };
+    return { api, request, rotations: () => rotations };
+  };
+
+  const renewed = harness({ status: 'rotated', ...fresh });
+  const admin = await renewed.api.proxy(renewed.request('/admin'));
+  assert.equal(admin.next, 'theme=dark; accessToken=new-access; refreshToken=new-refresh');
+  assert.deepEqual(admin.cookies.jar, { accessToken: ['new-access', 3600, true], refreshToken: ['new-refresh', 2592000, true] });
+  assert.equal(renewed.rotations(), 1);
+  // 리프레시 토큰이 없는 방문자와 인증 API(자기 라우트가 갱신한다)는 갱신을 시도하지 않는다.
+  assert.equal((await renewed.api.proxy(renewed.request('/admin', {}))).redirect, '/auth/signin');
+  assert.deepEqual((await renewed.api.proxy(renewed.request('/api/auth/me'))).cookies.jar, {});
+  assert.equal(renewed.rotations(), 1);
+
+  const rejected = harness({ status: 'invalid' });
+  const denied = await rejected.api.proxy(rejected.request('/admin'));
+  assert.equal(denied.redirect, '/auth/signin');
+  assert.deepEqual(denied.cookies.jar, { accessToken: ['', 0, true], refreshToken: ['', 0, true] });
+
+  const busy = harness({ status: 'pending' });
+  const waiting = await busy.api.proxy(busy.request('/user'));
+  assert.equal(waiting.redirect, '/auth/signin');
+  assert.deepEqual(waiting.cookies.jar, {});
+});
+
+test('proxy sends an admin with a stale identity check to the reverify screen and refuses other methods', async () => {
+  const stale = proxyHarness({ id: 1, isAdmin: true, sid: 'session-1' }, { reverify: true });
+  const redirected = [];
+  const proxy = stale.api.createProxy(async req => { redirected.push(req.nextUrl.pathname); });
+  assert.deepEqual(await proxy(stale.request('/admin/user/list')), { redirect: '/auth/reverify' });
+  assert.deepEqual(await proxy(stale.request('/admin/user/list', { method: 'POST', origin: 'http://localhost' })), { denied: 403 });
+  // 관리자 화면 밖의 요청과 본인 확인이 유효한 관리자는 그대로 통과한다.
+  assert.deepEqual(await proxy(stale.request('/user')), { next: true });
+  const fresh = proxyHarness({ id: 1, isAdmin: true, sid: 'session-1' });
+  assert.deepEqual(await fresh.api.proxy(fresh.request('/admin/user/list')), { next: true });
+  assert.deepEqual(redirected, ['/user']);
+});
+
 test('proxy extension response ends the request and receives the core-verified session once', async () => {
-  const { api, request, verifiedCount } = proxyHarness({ id: 7, isAdmin: false });
+  const { api, request, verifiedCount } = proxyHarness({ id: 7, isAdmin: false, sid: 'session-1' });
   const sessions = [];
   const proxy = api.createProxy(async (req, { getSession }) => {
     const session = await getSession();
@@ -396,7 +498,7 @@ test('proxy extension response ends the request and receives the core-verified s
     if (!session?.isAdmin && req.nextUrl.pathname.startsWith('/auth/register')) return { blocked: true };
   });
   assert.deepEqual(await proxy(request('/auth/register')), { blocked: true });
-  assert.deepEqual(sessions, [{ id: '7', isAdmin: false }]);
+  assert.deepEqual(sessions, [{ id: '7', isAdmin: false, sessionId: 'session-1' }]);
   assert.equal(verifiedCount(), 1);
   assert.deepEqual(await proxy(request('/user')), { next: true });
   assert.equal(verifiedCount(), 2);
@@ -461,7 +563,7 @@ test('registration settings and dedicated password-change flow are enforced by t
   let viewer = { id: 0, isAdmin: false }, enabled = false, writes = 0;
   const api = load('src/modules/user/actions/user.action.ts', {
     'next/headers': { cookies: async () => ({ get: () => ({ value: 'test-token' }) }) },
-    '@/core/utils/auth/jwtAuth': {},
+    '@/core/utils/auth/jwtAuth': {}, '@/core/utils/auth/reverify': { sensitiveReverifyRejection: async () => null },
     '@/core/utils/auth/safeUser': load('src/core/utils/auth/safeUser.ts'),
     '@utils/auth/password': {},
     './user': { decodeUserToken: async () => viewer, saveUser: async () => { writes++; return { success: true, data: { id: 7 } }; } },

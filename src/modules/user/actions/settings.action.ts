@@ -11,6 +11,7 @@ import {
   type SettingSeed,
 } from "@/core/utils/settings/settings.query";
 import redisClient from "@utils/redis/redis";
+import { sensitiveReverifyRejection } from "@/core/utils/auth/reverify";
 import {
   AUTH_SETTING_KEYS,
   mapRecordsToAuthSettings,
@@ -89,12 +90,23 @@ const updateAuthSettingsAdminActionImpl = async (
     loginLockMinutes: formData.get("loginLockMinutes"),
     accessTokenExpiresIn: formData.get("accessTokenExpiresIn"),
     refreshTokenExpiresIn: formData.get("refreshTokenExpiresIn"),
+    rememberLoginEnabled: formData.has("rememberLoginEnabled"),
+    rememberLoginExpiresIn: formData.get("rememberLoginExpiresIn"),
+    mobileLoginExpiresIn: formData.get("mobileLoginExpiresIn"),
+    sessionMaxLifetime: formData.get("sessionMaxLifetime"),
+    passkeyEnabled: formData.has("passkeyEnabled"),
     allowConcurrentSessions: formData.has("allowConcurrentSessions"),
     adminSessionGuard: formData.has("adminSessionGuard"),
+    adminReverifyEnabled: formData.has("adminReverifyEnabled"),
+    adminReverifyInterval: formData.get("adminReverifyInterval"),
   };
 
   const validation = validateForm(AuthSettingsSchema, formPayload);
   if (!validation.isValid) return validation.errorResponse;
+
+  // 로그인 정책을 바꾸는 작업이라 방금 본인 확인을 한 관리자만 저장한다(관리자 재확인을 켠 사이트).
+  const reverify = await sensitiveReverifyRejection();
+  if (reverify) return reverify;
 
   try {
     await upsertSettingsQuery(toAuthSettingSeeds(validation.data));

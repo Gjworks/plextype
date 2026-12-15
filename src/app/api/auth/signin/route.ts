@@ -16,6 +16,8 @@ const LoginSchema = z.object({
   accountId: z.string().min(1, { message: "계정 아이디를 입력해주세요." }),
   password: z.string().min(1, { message: "비밀번호를 입력해주세요." }),
   client: z.string().optional(),
+  // 로그인 화면의 "로그인 유지" 체크박스. 체크하지 않으면 필드가 오지 않는다.
+  remember: z.string().optional(),
 });
 
 const getClientIp = (request: Request) => {
@@ -106,6 +108,7 @@ export async function POST(request: Request): Promise<Response> {
       accountId: formData.get("accountId")?.toString(),
       password: formData.get("password")?.toString(),
       client: formData.get("client")?.toString(),
+      remember: formData.get("remember")?.toString(),
     };
 
     // ✅ 2. Zod 유효성 검사
@@ -218,7 +221,10 @@ export async function POST(request: Request): Promise<Response> {
     await issueLoginSession(response, userInfo, {
       ip: userIp,
       notify: isMobileClient ? undefined : "web",
-      refreshTokenExpiresIn: isMobileClient ? "365d" : undefined,
+      refreshTokenExpiresIn: isMobileClient ? authSettings.mobileLoginExpiresIn : undefined,
+      remember: Boolean(validation.data.remember),
+      client: isMobileClient ? "mobile" : "web",
+      userAgent: request.headers.get("user-agent"),
     });
 
     return response;

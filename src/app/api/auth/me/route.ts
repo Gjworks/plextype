@@ -4,15 +4,13 @@ import { verify } from "@/core/utils/auth/jwtAuth";
 import { rotateRefreshSession } from "@/core/utils/auth/refreshSession";
 
 import { findUserById } from "@/modules/user/actions/user.query";
-import { getAccessTokenCookieOptions, getExpiredAuthCookieOptions, getRefreshTokenCookieOptions } from "@/core/utils/auth/authCookies";
-import { getAuthSettingsRuntimeAction } from "@/modules/user/actions/auth-settings";
+import { clearAuthCookies, setAuthCookies } from "@/core/utils/auth/authCookies";
 import { findUserPreferenceByUserId } from "@/modules/user/actions/preference.query";
 
 export async function GET(request: NextRequest): Promise<Response> {
   try {
     const accessToken = request.cookies.get("accessToken")?.value;
     const refreshToken = request.cookies.get("refreshToken")?.value;
-    const authSettings = await getAuthSettingsRuntimeAction();
 
     let userId: number | null = null;
     let needsNewToken = false;
@@ -28,10 +26,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 
     // 2. 토큰 갱신이 필요한 경우 Refresh Token 회전
     if (needsNewToken && refreshToken) {
-      const result = await rotateRefreshSession(refreshToken, {
-        accessTokenExpiresIn: authSettings.accessTokenExpiresIn,
-        refreshTokenExpiresIn: authSettings.refreshTokenExpiresIn,
-      });
+      const result = await rotateRefreshSession(refreshToken);
 
       if (result.status === "pending") return NextResponse.json({ isLoggedIn: false, pending: true }, { status: 503 });
       if (result.status !== "rotated") return expiredSessionResponse();
@@ -43,16 +38,7 @@ export async function GET(request: NextRequest): Promise<Response> {
         isLoggedIn: true,
         ...(await formatUserResponse(user)),
       });
-      response.cookies.set({
-        name: "accessToken",
-        value: result.accessToken,
-        ...getAccessTokenCookieOptions(authSettings.accessTokenExpiresIn),
-      });
-      response.cookies.set({
-        name: "refreshToken",
-        value: result.refreshToken,
-        ...getRefreshTokenCookieOptions(authSettings.refreshTokenExpiresIn),
-      });
+      setAuthCookies(response, result);
       return response;
     }
 
@@ -85,8 +71,7 @@ function isUserAccountAvailable(user: any) {
 
 function expiredSessionResponse() {
   const response = NextResponse.json({ isLoggedIn: false });
-  response.cookies.set("accessToken", "", getExpiredAuthCookieOptions());
-  response.cookies.set("refreshToken", "", getExpiredAuthCookieOptions());
+  clearAuthCookies(response);
   return response;
 }
 

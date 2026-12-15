@@ -15,7 +15,6 @@ model User {
   email_address String          @unique
   nickName      String          @unique
   password      String
-  refreshToken  String?
   createdAt     DateTime        @default(now())
   updateAt      DateTime        @updatedAt
   isAdmin       Boolean?
@@ -31,6 +30,8 @@ model User {
   pushTokens    PushToken[]
   webPushSubscriptions WebPushSubscription[]
   apiTokens     ApiToken[]
+  sessions      UserSession[]
+  passkeys      UserPasskey[]
 
   @@index([email_address], map: "idx_user_email")
   @@index([isAdmin], map: "idx_user_isAdmin")
@@ -413,6 +414,54 @@ model ApiToken {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt], map: "idx_api_token_user")
+}
+
+// 로그인한 기기 하나의 세션. 기기마다 한 줄이라 한 기기의 로그인·로그아웃이 다른 기기에 영향을 주지 않는다.
+// 액세스·리프레시 토큰은 이 줄의 id를 sid로 담고, 줄이 없거나 만료되면 두 토큰 모두 거절된다(src/core/utils/auth/jwtAuth.ts).
+model UserSession {
+  // 토큰의 sid. 추측할 수 없도록 UUID를 쓴다.
+  id               String   @id @db.VarChar(36)
+  userId           Int
+  // 지금 유효한 리프레시 토큰의 SHA-256. 토큰을 갱신할 때마다 바뀐다.
+  refreshTokenHash String   @db.VarChar(64)
+  // 리프레시 토큰 수명(초). 로그인할 때 정하고, 갱신할 때 이 값으로 expiresAt을 다시 잡아 로그인 방식별 수명을 유지한다.
+  lifetimeSeconds  Int
+  // 마지막 갱신 뒤 이 시각까지 다시 갱신하지 않으면 세션이 끝난다.
+  expiresAt        DateTime
+  // 로그인 경로(web, mobile, qr, social:<제공자> 등).
+  client           String?  @db.VarChar(40)
+  userAgent        String?  @db.VarChar(255)
+  ip               String?  @db.VarChar(64)
+  createdAt        DateTime @default(now())
+  lastUsedAt       DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_user_session_user")
+  @@index([expiresAt], map: "idx_user_session_expires")
+}
+
+// 회원이 등록한 패스키(WebAuthn 자격 증명). 공개키만 저장하고 개인키는 회원의 기기나 비밀번호 관리자에 남는다.
+// 등록과 로그인의 검증은 src/core/utils/auth/webauthn.ts가 한다.
+model UserPasskey {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  // 인증기가 정한 자격 증명 ID(base64url). 로그인할 때 이 값으로 줄을 찾는다. 규격의 최대 길이는 1023바이트다.
+  credentialId String    @unique @db.VarChar(1366)
+  // SPKI(DER) 형식 공개키의 base64url.
+  publicKey    String    @db.Text
+  // 서명 알고리즘의 COSE 번호(-7 ES256, -257 RS256, -8 EdDSA).
+  algorithm    Int
+  // 인증기가 보고한 서명 횟수. 여러 기기에 동기화되는 패스키는 세지 않아 0으로 남는다.
+  signCount    BigInt    @default(0)
+  // 인증기와 통신하는 방법(internal, hybrid, usb 등). 브라우저가 알려 준 값을 그대로 둔다.
+  transports   String[]
+  // 회원이 기기를 알아보려고 붙인 이름.
+  name         String    @db.VarChar(80)
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_user_passkey_user")
 }
 
 // 회원과 소셜 로그인 제공자 계정의 연결(src/modules/social-login).

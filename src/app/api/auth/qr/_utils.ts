@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { refreshVerify, verify } from "@/core/utils/auth/jwtAuth";
 import { issueLoginSession } from "@/core/utils/auth/loginSession";
-import { hashRefreshToken } from "@/core/utils/auth/refreshToken";
+import { wantsRememberLogin } from "@/core/utils/auth/rememberLogin";
 import prisma from "@/core/utils/db/prisma";
 import redisClient from "@/core/utils/redis/redis";
 
@@ -64,11 +64,6 @@ export const getAuthenticatedQrUser = async (request: NextRequest) => {
 
   if (!user) return null;
 
-  if (!accessDecoded) {
-    const refreshTokenHash = refreshToken ? hashRefreshToken(refreshToken) : null;
-    if (!refreshTokenHash || user.refreshToken !== refreshTokenHash) return null;
-  }
-
   if (!user.isAdmin && user.status && user.status !== "active") return null;
 
   return user;
@@ -94,7 +89,7 @@ export const setQrLoginCookies = async (request: NextRequest, userId: number) =>
     },
   });
 
-  await issueLoginSession(response, user, { ip: getClientIp(request), source: "qr", notify: "qr" });
+  await issueLoginSession(response, user, { ip: getClientIp(request), source: "qr", notify: "qr", userAgent: request.headers.get("user-agent"), remember: wantsRememberLogin(request.cookies) });
 
   return response;
 };

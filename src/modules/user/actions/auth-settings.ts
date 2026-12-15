@@ -82,6 +82,41 @@ export const AUTH_SETTING_META = {
     fallback: "4h",
     isPublic: false,
   },
+  // 로그인 화면의 "로그인 유지"를 허용할지. 끄면 모든 로그인이 refreshTokenExpiresIn을 따른다.
+  rememberLoginEnabled: {
+    key: "auth.rememberLoginEnabled",
+    label: "로그인 유지 허용",
+    fallback: "true",
+    isPublic: false,
+  },
+  // "로그인 유지"를 고른 기기의 리프레시 토큰 수명. 마지막 갱신 뒤 이 시간 동안 쓰지 않으면 세션이 끝난다.
+  rememberLoginExpiresIn: {
+    key: "auth.rememberLoginExpiresIn",
+    label: "로그인 유지 시간",
+    fallback: "30d",
+    isPublic: false,
+  },
+  // 모바일 앱(client=mobile) 로그인의 리프레시 토큰 수명. 앱은 개인 기기에서 쓰므로 웹보다 길게 둔다.
+  mobileLoginExpiresIn: {
+    key: "auth.mobileLoginExpiresIn",
+    label: "앱 로그인 유지 시간",
+    fallback: "365d",
+    isPublic: false,
+  },
+  // 로그인한 뒤 이 시간이 지나면 계속 쓰던 세션도 끝나 다시 로그인한다. 0이면(0d) 상한을 두지 않는다.
+  sessionMaxLifetime: {
+    key: "auth.sessionMaxLifetime",
+    label: "로그인 유지 상한",
+    fallback: "0d",
+    isPublic: false,
+  },
+  // 패스키(WebAuthn) 등록과 로그인을 받을지. 끄면 로그인 화면의 버튼과 회원의 등록 화면이 사라지고 등록된 패스키로도 로그인할 수 없다.
+  passkeyEnabled: {
+    key: "auth.passkeyEnabled",
+    label: "패스키 로그인",
+    fallback: "true",
+    isPublic: false,
+  },
   allowConcurrentSessions: {
     key: "auth.allowConcurrentSessions",
     label: "동시 로그인 허용",
@@ -92,6 +127,21 @@ export const AUTH_SETTING_META = {
     key: "auth.adminSessionGuard",
     label: "관리자 세션 검문",
     fallback: "true",
+    isPublic: false,
+  },
+  // 관리자 화면과 관리자 액션 앞에서 패스키나 비밀번호로 본인 확인을 다시 받을지(src/core/utils/auth/reverify.ts).
+  // 켜면 관리자가 주기마다 한 번 더 확인해야 하므로, 사이트가 고르도록 기본값은 꺼 둔다.
+  adminReverifyEnabled: {
+    key: "auth.adminReverifyEnabled",
+    label: "관리자 재확인",
+    fallback: "false",
+    isPublic: false,
+  },
+  // 마지막 본인 확인(로그인 포함) 뒤 이 시간이 지나면 다시 묻는다. 근무일에 한 번 묻는 길이다.
+  adminReverifyInterval: {
+    key: "auth.adminReverifyInterval",
+    label: "관리자 재확인 주기",
+    fallback: "12h",
     isPublic: false,
   },
 } as const;
@@ -161,6 +211,23 @@ export const mapRecordsToAuthSettings = (
       values.get(AUTH_SETTING_META.refreshTokenExpiresIn.key) ||
       process.env.REFRESHTOKEN_EXPIRES_IN ||
       AUTH_SETTING_META.refreshTokenExpiresIn.fallback,
+    rememberLoginEnabled: toBool(
+      values.get(AUTH_SETTING_META.rememberLoginEnabled.key),
+      true,
+    ),
+    rememberLoginExpiresIn:
+      values.get(AUTH_SETTING_META.rememberLoginExpiresIn.key) ||
+      AUTH_SETTING_META.rememberLoginExpiresIn.fallback,
+    mobileLoginExpiresIn:
+      values.get(AUTH_SETTING_META.mobileLoginExpiresIn.key) ||
+      AUTH_SETTING_META.mobileLoginExpiresIn.fallback,
+    sessionMaxLifetime:
+      values.get(AUTH_SETTING_META.sessionMaxLifetime.key) ||
+      AUTH_SETTING_META.sessionMaxLifetime.fallback,
+    passkeyEnabled: toBool(
+      values.get(AUTH_SETTING_META.passkeyEnabled.key),
+      true,
+    ),
     allowConcurrentSessions: toBool(
       values.get(AUTH_SETTING_META.allowConcurrentSessions.key),
       true,
@@ -169,6 +236,13 @@ export const mapRecordsToAuthSettings = (
       values.get(AUTH_SETTING_META.adminSessionGuard.key),
       true,
     ),
+    adminReverifyEnabled: toBool(
+      values.get(AUTH_SETTING_META.adminReverifyEnabled.key),
+      false,
+    ),
+    adminReverifyInterval:
+      values.get(AUTH_SETTING_META.adminReverifyInterval.key) ||
+      AUTH_SETTING_META.adminReverifyInterval.fallback,
   };
 };
 
@@ -294,6 +368,41 @@ export const toAuthSettingSeeds = (data: AuthSettingsData): SettingSeed[] => [
     isPublic: AUTH_SETTING_META.refreshTokenExpiresIn.isPublic,
   },
   {
+    key: AUTH_SETTING_META.rememberLoginEnabled.key,
+    value: String(data.rememberLoginEnabled),
+    group: "auth",
+    label: AUTH_SETTING_META.rememberLoginEnabled.label,
+    isPublic: AUTH_SETTING_META.rememberLoginEnabled.isPublic,
+  },
+  {
+    key: AUTH_SETTING_META.rememberLoginExpiresIn.key,
+    value: data.rememberLoginExpiresIn,
+    group: "auth",
+    label: AUTH_SETTING_META.rememberLoginExpiresIn.label,
+    isPublic: AUTH_SETTING_META.rememberLoginExpiresIn.isPublic,
+  },
+  {
+    key: AUTH_SETTING_META.mobileLoginExpiresIn.key,
+    value: data.mobileLoginExpiresIn,
+    group: "auth",
+    label: AUTH_SETTING_META.mobileLoginExpiresIn.label,
+    isPublic: AUTH_SETTING_META.mobileLoginExpiresIn.isPublic,
+  },
+  {
+    key: AUTH_SETTING_META.sessionMaxLifetime.key,
+    value: data.sessionMaxLifetime,
+    group: "auth",
+    label: AUTH_SETTING_META.sessionMaxLifetime.label,
+    isPublic: AUTH_SETTING_META.sessionMaxLifetime.isPublic,
+  },
+  {
+    key: AUTH_SETTING_META.passkeyEnabled.key,
+    value: String(data.passkeyEnabled),
+    group: "auth",
+    label: AUTH_SETTING_META.passkeyEnabled.label,
+    isPublic: AUTH_SETTING_META.passkeyEnabled.isPublic,
+  },
+  {
     key: AUTH_SETTING_META.allowConcurrentSessions.key,
     value: String(data.allowConcurrentSessions),
     group: "auth",
@@ -306,6 +415,20 @@ export const toAuthSettingSeeds = (data: AuthSettingsData): SettingSeed[] => [
     group: "auth",
     label: AUTH_SETTING_META.adminSessionGuard.label,
     isPublic: AUTH_SETTING_META.adminSessionGuard.isPublic,
+  },
+  {
+    key: AUTH_SETTING_META.adminReverifyEnabled.key,
+    value: String(data.adminReverifyEnabled),
+    group: "auth",
+    label: AUTH_SETTING_META.adminReverifyEnabled.label,
+    isPublic: AUTH_SETTING_META.adminReverifyEnabled.isPublic,
+  },
+  {
+    key: AUTH_SETTING_META.adminReverifyInterval.key,
+    value: data.adminReverifyInterval,
+    group: "auth",
+    label: AUTH_SETTING_META.adminReverifyInterval.label,
+    isPublic: AUTH_SETTING_META.adminReverifyInterval.isPublic,
   },
 ];
 

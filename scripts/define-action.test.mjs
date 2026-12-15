@@ -35,10 +35,19 @@ function setup(state = {}) {
   const permission = { can: async (viewer, key) => viewer.isAdmin || (state.granted ?? []).includes(key) };
   const logger = { log: { error: () => {} }, runWithLogContext: (context, fn) => { contexts.push(context); return fn(); } };
   const contexts = [];
+  // 본인 재확인(src/core/utils/auth/reverify.ts). state.reverify가 true면 관리자의 본인 확인이 오래된 것으로 본다.
+  // state.confirmedSecondsAgo는 마지막 본인 확인 뒤 지난 시간(초)이며, confirmIdentity의 within과 견준다.
+  const stale = () => { throw new pipeline.ActionError('본인 확인이 필요합니다.', { status: 403, code: 'REVERIFY_REQUIRED' }); };
+  const reverify = {
+    assertAdminVerified: async () => { if (state.reverify) stale(); },
+    assertIdentityConfirmed: async (subject, rule) => { identityChecks.push([subject.id, rule]); if ((state.confirmedSecondsAgo ?? 0) > rule.within) stale(); },
+  };
+  const identityChecks = [];
   const rateLimit = { consumeRateLimit: async (scope, subject) => { calls.push([scope, subject]); return { allowed: state.allowed ?? true, retryAfter: 30 }; } };
   const action = load('src/core/action/defineAction.ts', {
     'next/navigation': { unstable_rethrow: error => { if (error?.digest?.startsWith('NEXT_')) throw error; } },
     '@/core/utils/auth/rateLimit': rateLimit,
+    '@/core/utils/auth/reverify': reverify,
     '@/core/utils/audit/audit': { recordAudit: async entry => { audits.push(entry); } },
     '@/core/utils/log/logger': logger,
     '@/core/utils/permission/can': permission,
@@ -50,6 +59,7 @@ function setup(state = {}) {
   const api = load('src/core/action/defineApi.ts', {
     'next/server': { NextResponse: { json: (body, init) => Response.json(body, init) } },
     '@/core/utils/auth/rateLimit': rateLimit,
+    '@/core/utils/auth/reverify': reverify,
     '@/core/utils/log/logger': logger,
     '@/core/utils/permission/can': permission,
     '@/core/utils/auth/jwtAuth': { verify: async token => (token === 'valid' ? state.viewer : null) },
@@ -59,7 +69,7 @@ function setup(state = {}) {
     },
     './pipeline': pipeline,
   });
-  return { ...action, ...api, calls, triggers, audits, contexts };
+  return { ...action, ...api, calls, triggers, audits, contexts, identityChecks };
 }
 
 const request = (url, init = {}) => {
@@ -88,6 +98,46 @@ test('an action without auth requires login, and admin actions reject members', 
   assert.equal((await setup().defineAction({ name: 't.a', auth: 'guest', handler })()).success, true);
 });
 
+test('admin actions and APIs reject an admin whose identity check is stale, with a code the screen can branch on', async () => {
+  let ran = 0;
+  const handler = async () => { ran++; return { success: true, message: 'ok' }; };
+  const stale = setup({ viewer: admin, reverify: true });
+  assert.deepEqual(await stale.defineAction({ name: 't.a', auth: 'admin', handler })(), { success: false, type: 'error', message: '본인 확인이 필요합니다.', code: 'REVERIFY_REQUIRED' });
+  const response = await stale.defineApi({ name: 't.api', auth: 'admin', handler })(request('http://localhost/api/t', { cookie: 'valid' }));
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, 'REVERIFY_REQUIRED');
+  assert.equal(ran, 0);
+  // 관리자 규칙이 아닌 액션은 관리자 재확인과 관계없이 실행된다.
+  assert.equal((await stale.defineAction({ name: 't.a', handler })()).success, true);
+  assert.equal((await setup({ viewer: admin }).defineAction({ name: 't.a', auth: 'admin', handler })()).success, true);
+});
+
+test('confirmIdentity admits only a recently confirmed member, for members and admins alike, and never a guest', async () => {
+  let ran = 0;
+  const handler = async () => { ran++; return { success: true, message: 'ok' }; };
+  const rule = { within: 300 };
+  const old = setup({ viewer: member, confirmedSecondsAgo: 301 });
+  assert.deepEqual(await old.defineAction({ name: 't.pay', confirmIdentity: rule, handler })(), { success: false, type: 'error', message: '본인 확인이 필요합니다.', code: 'REVERIFY_REQUIRED' });
+  const response = await old.defineApi({ name: 't.pay', confirmIdentity: rule, handler })(request('http://localhost/api/t', { cookie: 'valid' }));
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, 'REVERIFY_REQUIRED');
+  assert.equal(ran, 0);
+  // 요청 제한보다 먼저 판정해, 거절된 요청이 횟수를 쓰지 않는다.
+  assert.equal((await old.defineAction({ name: 't.pay', confirmIdentity: rule, rateLimit: { limit: 1, window: 60 }, handler })()).code, 'REVERIFY_REQUIRED');
+  assert.equal(old.calls.length, 0);
+
+  const recent = setup({ viewer: member, confirmedSecondsAgo: 120 });
+  assert.equal((await recent.defineAction({ name: 't.pay', confirmIdentity: rule, handler })()).success, true);
+  assert.deepEqual(recent.identityChecks, [[member.id, rule]]);
+  assert.equal((await setup({ viewer: admin, confirmedSecondsAgo: 301 }).defineAction({ name: 't.pay', auth: 'admin', confirmIdentity: rule, handler })()).code, 'REVERIFY_REQUIRED');
+
+  const guest = setup();
+  assert.equal((await guest.defineAction({ name: 't.pay', auth: 'guest', confirmIdentity: rule, handler })()).message, '로그인이 필요합니다.');
+  assert.equal((await guest.defineApi({ name: 't.pay', auth: { token: 'store:download' }, confirmIdentity: rule, handler })(
+    request('http://localhost/api/t', { headers: { authorization: 'Bearer pxt_ok' } }))).status, 401);
+  assert.equal(ran, 1);
+});
+
 test('input is validated before the handler runs, with one message per field', async () => {
   let ran = false;
   const action = setup({ viewer: member }).defineAction({
@@ -96,7 +146,7 @@ test('input is validated before the handler runs, with one message per field', a
     handler: async ({ input, viewer }) => { ran = true; return { success: true, message: 'ok', data: { ...input, by: viewer.id } }; },
   });
   const bad = new FormData(); bad.append('documentId', '3'); bad.append('content', '');
-  assert.deepEqual(await action(bad), { success: false, type: 'error', message: '내용을 입력해주세요.', fieldErrors: { content: '내용을 입력해주세요.' } });
+  assert.deepEqual(await action(bad), { success: false, type: 'error', message: '내용을 입력해주세요.', code: 'INVALID_INPUT', fieldErrors: { content: '내용을 입력해주세요.' } });
   assert.equal(ran, false);
   const good = new FormData(); good.append('documentId', '3'); good.append('content', 'hi');
   assert.deepEqual((await action(good)).data, { documentId: 3, content: 'hi', by: 7 });
