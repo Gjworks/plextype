@@ -10,6 +10,7 @@ import RealtimeNotificationListener from "@/core/components/toast/RealtimeNotifi
 import { getRouteSeoMetadata } from "@/core/utils/helper/matadata";
 import SiteJsonLd from "@/core/components/seo/SiteJsonLd";
 import InlineScript from "@/core/components/InlineScript";
+import { pwaInstallPromptScript } from "@/core/utils/pwa/installPrompt";
 import UserPreferenceBootstrap from "@/core/providers/UserPreferenceBootstrap";
 import PwaWebPushBootstrap from "@/core/providers/PwaWebPushBootstrap";
 import { cookies } from "next/headers";
@@ -118,6 +119,7 @@ export default async function RootLayout({ children }) {
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-dark-16x16.png" media="(prefers-color-scheme: dark)" />
         <InlineScript html={faviconThemeScript} />
         <link rel="manifest" href="/manifest.webmanifest" />
+        <InlineScript html={pwaInstallPromptScript} />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

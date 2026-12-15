@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Download, X } from "lucide-react";
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-};
+import {
+  PWA_INSTALL_PROMPT_CHANGE_EVENT,
+  clearPwaInstallPrompt,
+  getPwaInstallPrompt,
+  type BeforeInstallPromptEvent,
+} from "@/core/utils/pwa/installPrompt";
 
 const PwaInstallButton = ({ className = "" }: { className?: string }) => {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
@@ -38,21 +39,15 @@ const PwaInstallButton = ({ className = "" }: { className?: string }) => {
       return;
     }
 
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setPromptEvent(event as BeforeInstallPromptEvent);
-    };
+    const syncPrompt = () => setPromptEvent(getPwaInstallPrompt());
+    const handleAppInstalled = () => setInstalled(true);
 
-    const handleAppInstalled = () => {
-      setInstalled(true);
-      setPromptEvent(null);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    syncPrompt();
+    window.addEventListener(PWA_INSTALL_PROMPT_CHANGE_EVENT, syncPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
 
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener(PWA_INSTALL_PROMPT_CHANGE_EVENT, syncPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);
     };
   }, []);
@@ -70,7 +65,7 @@ const PwaInstallButton = ({ className = "" }: { className?: string }) => {
       setInstalled(true);
     }
 
-    setPromptEvent(null);
+    clearPwaInstallPrompt();
     setShowGuide(false);
   };
 
