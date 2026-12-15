@@ -16,6 +16,11 @@
 //                                                   --install은 이어서 npm install과 DB 적용까지 실행)
 //   npm run plextype -- verify                      코어 파일이 Store가 서명한 지금 버전과 같은지 확인 (잠금 파일까지 고친 경우를 찾아낸다)
 //   npm run plextype -- agents                      프로젝트 루트의 AGENTS.md를 만들거나, 그 안의 Plextype 규칙 구역을 지금 코어의 내용으로 갱신
+//   npm run plextype -- issue search <검색어>      Plextype 이슈 트래커에서 제목으로 이슈 찾기
+//   npm run plextype -- issue new --title <제목> --file <초안 파일>
+//                                                   이슈 등록. 보낼 내용을 보여 주고 사람이 터미널에서 승인해야 보낸다(--yes로 건너뛸 수 없음)
+//   npm run plextype -- issue comment <번호> --file <초안 파일>
+//                                                   있는 이슈에 댓글 달기. 승인 방식은 등록과 같다
 //   npm run plextype -- keys                        서명 검증 키 다시 받기
 //   npm run plextype -- disconnect                  연결 해제
 //
@@ -33,6 +38,7 @@ const lib = await import('../src/modules/installer/lib/storeInstall.ts');
 const database = await import('../src/modules/installer/lib/applyDatabase.ts');
 const core = await import('../src/modules/installer/lib/coreUpdate.ts');
 const agents = await import('../src/modules/installer/lib/agentsFile.ts');
+const issues = await import('../src/modules/installer/lib/issueReport.ts');
 const root = process.cwd();
 const [command, ...rest] = process.argv.slice(2);
 
@@ -51,6 +57,18 @@ const ask = async (question) => {
   if (rest.includes('--yes')) return true;
   // 입력을 받을 수 없는 곳(스크립트, CI)에서는 묻지 못하므로 적용하지 않는다.
   if (!process.stdin.isTTY) return false;
+  const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await prompt.question(`${question} (y/N) `);
+  prompt.close();
+  return /^y(es)?$/i.test(answer.trim());
+};
+
+// 이슈 제보는 누구나 보는 곳에 글을 올리므로 사람이 직접 승인해야 한다. --yes를 보지 않고, 입력을 받을 수 없는 곳에서는 보내지 않는다.
+// 코딩 에이전트가 실행하면 터미널이 아니어서 여기서 멈추고, 사람이 같은 명령을 터미널에서 실행해 승인한다.
+const confirmByPerson = async (question) => {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new lib.InstallerError(`보내지 않았습니다. 위 내용을 사람이 확인한 뒤 터미널에서 직접 실행해 승인해야 합니다:\n  npm run plextype -- ${[command, ...rest.filter((value) => value !== '--yes')].map((value) => (/[^\w./:-]/.test(value) ? JSON.stringify(value) : value)).join(' ')}`);
+  }
   const prompt = readline.createInterface({ input: process.stdin, output: process.stdout });
   const answer = await prompt.question(`${question} (y/N) `);
   prompt.close();
@@ -257,6 +275,41 @@ const commands = {
     const result = await agents.syncAgentsFile(root, rules, { reference: 'agents', backup: '.plextype/backup/agents' });
     console.log(agents.describeAgentsFile(result) || 'AGENTS.md의 Plextype 규칙 구역이 이미 최신입니다.');
   },
+  async issue() {
+    const [action, ...words] = rest;
+    const usage = '사용법: npm run plextype -- issue <search <검색어> | new --title <제목> --file <초안 파일> | comment <번호> --file <초안 파일>>';
+    const connection = await requireConnection();
+
+    if (action === 'search') {
+      const keyword = words.join(' ').trim();
+      if (keyword.length < 2) throw new lib.InstallerError('검색어를 2자 이상 적어주세요: npm run plextype -- issue search <검색어>');
+      const found = await issues.searchIssues(connection, keyword);
+      if (found.length === 0) console.log('제목이 맞는 이슈가 없습니다.');
+      for (const issue of found) console.log(`#${issue.id}  [${issue.status}]  ${issue.title}  ${issues.issueUrl(connection, issue.id)}`);
+      return;
+    }
+
+    if (action !== 'new' && action !== 'comment') throw new lib.InstallerError(usage);
+    const file = option('--file');
+    if (!file) throw new lib.InstallerError(usage);
+    const content = issues.buildContent(await issues.readDraft(root, file), await lib.readPlatformVersion(root));
+
+    if (action === 'new') {
+      const title = issues.assertTitle(option('--title'));
+      console.log(issues.renderPreview(connection, '새 이슈', title, content));
+      if (!(await confirmByPerson('이 내용으로 이슈를 등록할까요?'))) throw new lib.InstallerError('보내지 않았습니다.');
+      const id = await issues.createIssue(connection, title, content);
+      console.log(`이슈 #${id}을(를) 등록했습니다: ${issues.issueUrl(connection, id)}`);
+      return;
+    }
+
+    const id = /^[1-9]\d{0,8}$/.test(words[0] ?? '') ? Number(words[0]) : 0;
+    if (!id) throw new lib.InstallerError('댓글을 달 이슈 번호를 적어주세요: npm run plextype -- issue comment <번호> --file <초안 파일>');
+    console.log(issues.renderPreview(connection, `이슈 #${id}의 댓글`, null, content));
+    if (!(await confirmByPerson(`이 내용으로 이슈 #${id}에 댓글을 달까요?`))) throw new lib.InstallerError('보내지 않았습니다.');
+    await issues.commentIssue(connection, id, content);
+    console.log(`댓글을 등록했습니다: ${issues.issueUrl(connection, id)}`);
+  },
   async keys() {
     const connection = await lib.refreshStoreKeys(root);
     console.log(`서명 검증 키 ${connection.keys.length}개를 보관했습니다.`);
@@ -268,7 +321,7 @@ const commands = {
 };
 
 if (!command || !commands[command]) {
-  console.log('사용법: npm run plextype -- <connect|status|list|install|migrate|core|verify|agents|remove|adopt|reference|mark|discard|keys|disconnect>');
+  console.log('사용법: npm run plextype -- <connect|status|list|install|migrate|core|verify|agents|issue|remove|adopt|reference|mark|discard|keys|disconnect>');
   process.exit(command ? 1 : 0);
 }
 
