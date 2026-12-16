@@ -13,7 +13,7 @@ import { Highlight } from "@tiptap/extension-highlight"; // ✅ 추가
 import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
-import CodeBlockShiki from 'tiptap-extension-code-block-shiki'
+import { CODE_BLOCK_CSS, shikiCodeBlock } from "./codeBlock";
 
 import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
@@ -42,7 +42,6 @@ export interface TiptapEditorProps {
   // 모서리 둥글기, 그림자, 포커스 링처럼 스킨마다 다른 겉모양. 에디터는 기본으로 이런 장식을 갖지 않는다.
   className?: string;
 }
-const SHIKI_THEME = 'slack-ochin'; // 희정님 스타일
 
 const TiptapEditor = forwardRef((props: TiptapEditorProps, ref) => {
   const { onChange, initialContent, variant = "default", readOnly = false, frame = "boxed", className = "" } = props;
@@ -78,22 +77,7 @@ const TiptapEditor = forwardRef((props: TiptapEditorProps, ref) => {
         blockquote: { HTMLAttributes: { class: 'border-l-4 border-gray-300 pl-4 italic text-gray-600' } },
         // codeBlock: { HTMLAttributes: { class: 'rounded-md bg-gray-100 text-gray-600 p-4 font-mono text-sm my-4' } },
       }),
-      CodeBlockShiki.configure({
-        defaultTheme: SHIKI_THEME,
-        languages: [
-          'javascript', 'typescript', 'jsx', 'tsx', // Next.js & React
-          'php',                                     // PHP
-          'sql',                                     // Query
-          'css', 'scss',                             // Tailwind & CSS
-          'bash', 'shell',                           // 터미널
-          'dart',                                    // Flutter
-          'html', 'json', 'yaml'                     // 기타 설정 파일
-        ],
-        defaultLanguage: 'typescript',
-        HTMLAttributes: {
-          class: 'plextype-shiki-block', // 디자인을 위한 클래스
-        },
-      }as any),
+      shikiCodeBlock,
       BulletList.configure({
         HTMLAttributes: { class: 'list-disc ml-4' },
       }),
@@ -403,45 +387,7 @@ const TiptapEditor = forwardRef((props: TiptapEditorProps, ref) => {
       <div className={`${isCompact ? "min-h-[120px] max-h-[260px]" : "min-h-[400px] max-h-[800px] resize-y"} overflow-y-auto overflow-x-hidden border-b border-gray-50 bg-white dark:border-dark-800 dark:bg-dark-950 dark:text-dark-100`}
            style={{ direction: 'ltr' }}>
         <style dangerouslySetInnerHTML={{ __html: `
-  /* 1. 이 클래스가 곧 <pre> 태그입니다! */
-  .plextype-shiki-block {
-    display: block !important;
-    /* 에디터의 코드 블록은 밝은 테마 하나로만 강조한다. 다크 모드에서도 밝은 배경을 유지하므로 글자색을 어둡게 고정한다. */
-    background-color: #eef2f7 !important;
-    color: #1f2937 !important;
-    border-radius: 16px;
-    margin: 2.5rem 0;
-
-    /* 🌟 핵심 여백: pre 태그(자신)에게 직접 패딩을 줍니다 */
-    padding: 1.5rem 2rem !important; 
-
-    /* 폰트 및 텍스트 스타일 */
-    font-family: 'JetBrains Mono', 'Fira Code', monospace !important;
-    font-size: 14px !important;
-    line-height: 1.8 !important;
-    letter-spacing: -0.01em;
-    
-    /* 가로 스크롤 설정 */
-    overflow-x: auto !important;
-    scrollbar-width: none;
-    white-space: pre !important; /* 코드니까 줄바꿈 없이 그대로 */
-  }
-
-  /* 2. 내부에 있는 <code> 태그 스타일 */
-  .plextype-shiki-block code {
-    background: none !important;
-    padding: 0 !important;
-    color: inherit !important;
-    font-family: inherit !important;
-    font-size: inherit !important;
-    line-height: inherit !important;
-    white-space: inherit !important;
-  }
-
-  /* 크롬/사파리 스크롤바 숨기기 */
-  .plextype-shiki-block::-webkit-scrollbar {
-    display: none;
-  }
+  ${CODE_BLOCK_CSS}
 
   /* 에디터 내부 커서 및 라인 높이 보정 */
 	  .tiptap {

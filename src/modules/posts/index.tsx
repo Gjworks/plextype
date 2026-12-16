@@ -229,6 +229,10 @@ async function PostComments({
 
   if (!permissions.doRead) return null;
 
+  // 댓글 저장(saveCommentAction)은 로그인한 회원만 받는다. 게시판의 댓글 권한이 비회원까지 열려 있어도
+  // 비회원에게는 댓글 쓰기 칸을 보이지 않아야, 써 놓고 등록할 때 거절당하는 일이 없다.
+  const commentPermissions = { ...permissions, doComment: permissions.doComment && user.loggedIn };
+
   const pagination = commentsRes.data?.pagination || { totalCount: 0, totalPages: 0, currentPage: 1, pageSize: 10 };
   // 댓글 스킨을 따로 정하지 않았으면 게시판 스킨의 댓글 화면을, 그것도 없으면 기본 댓글 화면을 쓴다.
   const commentSkinKey = normalizeSkinName(infoRes.data.config?.commentSkin) || normalizeSkinName(infoRes.data.config?.skin);
@@ -236,7 +240,7 @@ async function PostComments({
 
   return (
     <PostProvider
-      value={{ postInfo: infoRes.data, currentUser: user, permissions }}
+      value={{ postInfo: infoRes.data, currentUser: user, permissions: commentPermissions }}
     >
       <CommentsSkin
         documentId={id}
@@ -244,7 +248,7 @@ async function PostComments({
         comments={commentsRes.data?.items || []}
         pagination={pagination}
         currentUser={user}
-        canReply={permissions.doComment}
+        canReply={commentPermissions.doComment}
         upsertComment={upsertCommentAction as any}
         getCommentsPage={async (p: number) => {
           "use server";

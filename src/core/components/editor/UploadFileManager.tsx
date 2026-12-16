@@ -2,6 +2,7 @@
 
 import {useEffect, useState, useRef, useMemo} from "react";
 import Alert from "@/core/components/message/Alert"
+import { isUploadable, uploadAttachment } from "./uploadAttachment";
 
 interface Attachment {
   id: number;
@@ -49,19 +50,8 @@ export default function UploadFileManager({
 
   // 파일 업로드 처리
   const handleFiles = async (selectedFiles: FileList) => {
-    const imageExts = ["png", "jpg", "jpeg", "gif", "avif", "webp"];
-    const imageMimeTypes = ["image/png", "image/jpeg", "image/gif", "image/avif", "image/webp"];
-    const allowedExts = imageOnly ? imageExts : [...imageExts, "mp3", "mp4", "webm", "mov", "ogg", "zip"];
-    const allowedMimeTypes = imageOnly ? imageMimeTypes : [
-      "image/png", "image/jpeg", "image/gif", "image/avif", "image/webp",
-      "audio/mpeg", "audio/ogg",
-      "video/mp4", "video/webm", "video/quicktime",
-      "application/zip"
-    ];
-
     const validFiles = Array.from(selectedFiles).filter((file) => {
-      const ext = file.name.split('.').pop()?.toLowerCase() || "";
-      const isValid = allowedExts.includes(ext) && allowedMimeTypes.includes(file.type);
+      const isValid = isUploadable(file, imageOnly);
       if (!isValid) setErrorData({ message: `허용되지 않는 형식: ${file.name}`, type: 'error' });
       return isValid;
     });
@@ -97,20 +87,9 @@ export default function UploadFileManager({
       }, 200);
 
       try {
-        const formData = new FormData();
-        formData.append("file-attachments", fileStatus.file);
-
-        // 🌟 이제 resourceId, tempId 같은 거 안 보냅니다. 서버는 쿠키(세션)로 누군지 아니까요.
-        const res = await fetch(`/api/attachments`, {
-          method: "POST",
-          body: formData,
-        });
-
+        // 서버가 세션 쿠키로 올린 사람을 알기 때문에 파일만 보낸다.
+        const uploaded: Attachment = await uploadAttachment(fileStatus.file);
         clearInterval(interval);
-
-        if (!res.ok) throw new Error("업로드 실패");
-
-        const uploaded: Attachment = await res.json();
 
         updateFileStatus(fileStatus.file, {
           progress: 100,

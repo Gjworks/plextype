@@ -31,7 +31,8 @@ export default function PostContentStyles() {
       }
 
       .dark .postContent .plextype-shiki-block {
-        background-color: #232327 !important;
+        /* 다크 화면의 바탕과 같은 푸른 기를 띤 짙은 색. 댓글 입력창(CommentInput)의 다크 모드 코드 블록과 같다. */
+        background-color: #121318 !important;
         color: var(--shiki-dark, #e4e4e7) !important;
       }
 

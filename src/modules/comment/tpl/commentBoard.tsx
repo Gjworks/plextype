@@ -4,6 +4,8 @@ import type { CommentWithChildren } from "@/modules/comment/actions/_type";
 import { toKstDayjs } from "@/core/utils/date/kst";
 import { boardRowLine, boardTopLine } from "@/modules/posts/tpl/default/boardStyles";
 import CommentContent from "./commentContent";
+import { CommentInputLocked } from "@components/editor/CommentInput";
+import PostContentStyles from "@/modules/posts/tpl/default/contentStyles";
 import CommentForm, { type UpsertComment } from "./commentForm";
 import CommentRowActions from "./commentRowActions";
 
@@ -70,6 +72,8 @@ const CommentBoard = ({ documentId, basePath, comments, pagination, currentUser,
 
   return (
     <section id="comments" aria-label="댓글" className="mx-auto w-full max-w-screen-lg scroll-mt-24 px-3 pb-16 pt-10">
+      {/* 댓글 안 코드 블록의 모양. 글 읽기 화면이 이미 실었더라도 같은 규칙이라 겹쳐도 달라지지 않는다. */}
+      <PostContentStyles />
       <h2 className="pb-3 text-base font-bold text-gray-950 dark:text-dark-50">
         댓글 <span className="tabular-nums text-primary-600 dark:text-primary-400">{pagination.totalCount.toLocaleString()}</span>
       </h2>
@@ -100,9 +104,9 @@ const CommentBoard = ({ documentId, basePath, comments, pagination, currentUser,
         {canReply ? (
           <CommentForm documentId={documentId} mode="new" upsertComment={upsertComment} />
         ) : (
-          <p className="border border-gray-300 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500 dark:border-dark-700 dark:bg-dark-900 dark:text-dark-400">
-            {currentUser?.loggedIn === false || !currentUser?.id ? "로그인 후 댓글을 쓸 수 있습니다." : "이 게시판은 댓글 작성 권한이 필요합니다."}
-          </p>
+          currentUser?.loggedIn === false || !currentUser?.id
+            ? <CommentInputLocked message="로그인 후 댓글을 쓸 수 있습니다." action={<Link href="/auth/signin">로그인</Link>} />
+            : <CommentInputLocked message="이 게시판은 댓글 작성 권한이 필요합니다." />
         )}
       </div>
     </section>
