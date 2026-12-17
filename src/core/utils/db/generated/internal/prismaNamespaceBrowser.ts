@@ -76,14 +76,7 @@ export const ModelName = {
   UserSession: 'UserSession',
   UserPasskey: 'UserPasskey',
   SocialLoginAccount: 'SocialLoginAccount',
-  AuditLog: 'AuditLog',
-  Issue: 'Issue',
-  IssueLabel: 'IssueLabel',
-  IssueLabelLink: 'IssueLabelLink',
-  IssueMilestone: 'IssueMilestone',
-  IssueComment: 'IssueComment',
-  ServiceDeployInstance: 'ServiceDeployInstance',
-  ServiceDeployJob: 'ServiceDeployJob'
+  AuditLog: 'AuditLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -508,126 +501,6 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
-
-
-export const IssueScalarFieldEnum = {
-  id: 'id',
-  title: 'title',
-  content: 'content',
-  status: 'status',
-  priority: 'priority',
-  authorId: 'authorId',
-  assigneeId: 'assigneeId',
-  milestoneId: 'milestoneId',
-  closedAt: 'closedAt',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
-
-
-export const IssueLabelScalarFieldEnum = {
-  id: 'id',
-  name: 'name',
-  color: 'color'
-} as const
-
-export type IssueLabelScalarFieldEnum = (typeof IssueLabelScalarFieldEnum)[keyof typeof IssueLabelScalarFieldEnum]
-
-
-export const IssueLabelLinkScalarFieldEnum = {
-  issueId: 'issueId',
-  labelId: 'labelId'
-} as const
-
-export type IssueLabelLinkScalarFieldEnum = (typeof IssueLabelLinkScalarFieldEnum)[keyof typeof IssueLabelLinkScalarFieldEnum]
-
-
-export const IssueMilestoneScalarFieldEnum = {
-  id: 'id',
-  title: 'title',
-  description: 'description',
-  dueDate: 'dueDate',
-  closedAt: 'closedAt',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type IssueMilestoneScalarFieldEnum = (typeof IssueMilestoneScalarFieldEnum)[keyof typeof IssueMilestoneScalarFieldEnum]
-
-
-export const IssueCommentScalarFieldEnum = {
-  id: 'id',
-  issueId: 'issueId',
-  authorId: 'authorId',
-  kind: 'kind',
-  content: 'content',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type IssueCommentScalarFieldEnum = (typeof IssueCommentScalarFieldEnum)[keyof typeof IssueCommentScalarFieldEnum]
-
-
-export const ServiceDeployInstanceScalarFieldEnum = {
-  id: 'id',
-  uuid: 'uuid',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  installType: 'installType',
-  status: 'status',
-  serviceName: 'serviceName',
-  domain: 'domain',
-  projectPath: 'projectPath',
-  containerName: 'containerName',
-  hostPort: 'hostPort',
-  originRepository: 'originRepository',
-  upstreamRepository: 'upstreamRepository',
-  deployBranch: 'deployBranch',
-  appName: 'appName',
-  appTitle: 'appTitle',
-  adminAccountId: 'adminAccountId',
-  adminEmail: 'adminEmail',
-  adminNickname: 'adminNickname',
-  dbEngine: 'dbEngine',
-  dbHost: 'dbHost',
-  dbPort: 'dbPort',
-  dbName: 'dbName',
-  dbUser: 'dbUser',
-  dbPasswordManaged: 'dbPasswordManaged',
-  dbPasswordSecretKey: 'dbPasswordSecretKey',
-  redisHost: 'redisHost',
-  redisPort: 'redisPort',
-  useWebPush: 'useWebPush',
-  useFcm: 'useFcm',
-  setupSnapshot: 'setupSnapshot',
-  note: 'note',
-  lastError: 'lastError',
-  completedAt: 'completedAt'
-} as const
-
-export type ServiceDeployInstanceScalarFieldEnum = (typeof ServiceDeployInstanceScalarFieldEnum)[keyof typeof ServiceDeployInstanceScalarFieldEnum]
-
-
-export const ServiceDeployJobScalarFieldEnum = {
-  id: 'id',
-  uuid: 'uuid',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  instanceId: 'instanceId',
-  requestedByUserId: 'requestedByUserId',
-  type: 'type',
-  status: 'status',
-  step: 'step',
-  payload: 'payload',
-  logs: 'logs',
-  errorMessage: 'errorMessage',
-  startedAt: 'startedAt',
-  completedAt: 'completedAt'
-} as const
-
-export type ServiceDeployJobScalarFieldEnum = (typeof ServiceDeployJobScalarFieldEnum)[keyof typeof ServiceDeployJobScalarFieldEnum]
 
 
 export const SortOrder = {
